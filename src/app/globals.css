@@ -9,6 +9,11 @@
   --on-accent: light-dark(#fff, #0b1d18);
   --mark: light-dark(#ffe27a, #6b5600);
   --alert: light-dark(#8a4b00, #f2b866);
+  /* From the least to the most, checked for contrast and for colour-blind readers. */
+  --step-1: light-dark(#7dbbac, #2a6a5c);
+  --step-2: light-dark(#4d9a89, #43907f);
+  --step-3: light-dark(#227363, #65c1ac);
+  --step-4: light-dark(#07473b, #a3f0dc);
   --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, monospace;
   font: 1rem/1.55 "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
 }
@@ -112,7 +117,8 @@ footer.site p {
 
 header.site nav {
   display: flex;
-  gap: 1.25rem;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
   margin-left: auto;
 }
 
@@ -616,6 +622,181 @@ table.figures {
 .empty ul {
   margin: 0.4rem 0 0;
   padding-left: 1.1rem;
+}
+
+/* Compare */
+
+.pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 2rem;
+}
+
+.pick select {
+  flex: 0 1 34rem;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.65rem 0.75rem;
+  font: inherit;
+  color: inherit;
+  background: var(--sheet);
+  border: 1px solid var(--soft);
+  border-radius: 6px;
+}
+
+form > section {
+  margin-bottom: 2.5rem;
+}
+
+form > section > h2 {
+  margin-bottom: 0.4rem;
+  font-size: 1.25rem;
+}
+
+form > section > .bars {
+  max-width: 48rem;
+}
+
+form > section > button + p {
+  margin-top: 0.6rem;
+}
+
+.map {
+  margin: 0.75rem 0 1.5rem;
+  padding: 1rem;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.map > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  stroke: var(--sheet);
+  stroke-width: 1.5;
+}
+
+.map path:hover {
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+.map .land,
+.map path.land:hover {
+  fill: var(--line);
+  stroke: var(--sheet);
+  stroke-width: 1.5;
+}
+
+.step-1 {
+  fill: var(--step-1);
+}
+
+.step-2 {
+  fill: var(--step-2);
+}
+
+.step-3 {
+  fill: var(--step-3);
+}
+
+.step-4 {
+  fill: var(--step-4);
+}
+
+.stripe {
+  fill: var(--alert);
+}
+
+.stripe-back {
+  fill: var(--sheet);
+}
+
+.map figcaption {
+  color: var(--soft);
+  font-size: 0.9rem;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.25rem;
+  margin: 0.75rem 0 0.5rem;
+  padding: 0;
+  color: var(--ink);
+  list-style: none;
+}
+
+.legend svg {
+  margin-right: 0.4rem;
+  vertical-align: -0.2em;
+}
+
+.charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1.25rem;
+  margin-top: 1rem;
+}
+
+.charts section {
+  max-width: 34rem;
+  padding: 1rem 1.25rem;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.charts h3 {
+  font-size: 1.05rem;
+}
+
+.plot {
+  margin-block: 0.5rem;
+}
+
+.plot svg {
+  display: block;
+  margin-block: 0.5rem;
+  overflow: visible;
+}
+
+.axis {
+  color: var(--soft);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.axis text {
+  fill: var(--soft);
+  text-anchor: middle;
+}
+
+.grid {
+  stroke: var(--line);
+}
+
+.join {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.dot {
+  fill: var(--accent);
+  stroke: var(--sheet);
+  stroke-width: 2;
+}
+
+.reach {
+  fill: transparent;
+}
+
+a:hover .dot,
+a:focus-visible .dot {
+  fill: var(--ink);
 }
 
 /* Document */

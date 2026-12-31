@@ -73,7 +73,7 @@ function descending(a: Figure, b: Figure): number {
 }
 
 /** Each value once, the largest first. Of the same one, that which a person checked. */
-function distinct(figures: Figure[]): Figure[] {
+export function distinct(figures: Figure[]): Figure[] {
   const values = new Map<string, Figure>();
   for (const one of figures) {
     // "500.0" is "500". Not as a number, which could not keep every digit.
