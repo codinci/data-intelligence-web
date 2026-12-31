@@ -29,7 +29,7 @@ describe("reading an address", () => {
     expect(search.filters.country).toEqual(["KE"]);
     expect(search.filters.type).toHaveLength(50);
     expect(search.isCut).toBe(true);
-    expect(readSearch({ q: "a\0b" })).toMatchObject({ q: "a b", isCut: false });
+    expect(readSearch({ q: "a\0b\nc" })).toMatchObject({ q: "a b c", isCut: false });
     expect(search.sort).toBe("relevance");
     expect(search.page).toBe(LAST_PAGE);
     expect(toEngine(search).offset).toBeLessThanOrEqual(9_900);

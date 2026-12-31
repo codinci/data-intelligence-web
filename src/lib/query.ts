@@ -51,8 +51,8 @@ export function readSearch(params: Params): Search {
     }),
   ) as Search["filters"];
   return {
-    // By characters, as the engine counts them.
-    q: [...words.replaceAll("\0", " ")].slice(0, MAX_WORDS).join("").trim(),
+    // One line, as the field in the form has it. By characters, as the engine counts them.
+    q: [...words.replace(/[\0\r\n]/g, " ")].slice(0, MAX_WORDS).join("").trim(),
     filters,
     sort: all(params.sort)[0] === "newest" ? "newest" : "relevance",
     page: Number.isInteger(page) ? Math.min(Math.max(page, 1), LAST_PAGE) : 1,
