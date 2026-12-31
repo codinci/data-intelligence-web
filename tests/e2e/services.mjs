@@ -252,11 +252,14 @@ createServer(async (request, response) => {
     if (!isSigned(request, body)) return answer(401, {});
     return query.from_year === 1999 || query.measures?.includes("test.trees.down") ? answer(503, {}) : answer(200, findFigures(query));
   }
+  const relationships = { field_document: { data: { type: "file--file", id: "f" } } };
+  const attributesOfFile = { filename: "trees.pdf", filesize: 2_340_000, uri: { url: "/system/files/trees.pdf" } };
+  const file = { type: "file--file", id: "f", attributes: attributesOfFile };
   // One of Ada's, and a draft of hers.
   for (const [last, isPublished] of [[4, true], [6, false]]) {
     if (request.url.startsWith(`/jsonapi/node/research_report/${uuid(last)}?`) && people[tokens.get(request.headers.authorization?.slice(7))]) {
       const attributes = { title: "Ada’s restricted report", status: isPublished, field_access_level: "restricted" };
-      return answer(200, { data: { type: "node--research_report", id: uuid(last), attributes } });
+      return answer(200, { data: { type: "node--research_report", id: uuid(last), attributes, relationships }, included: [file] });
     }
   }
   if (request.url.startsWith(`/jsonapi/node/research_report/${uuid(1)}?`)) {
@@ -274,15 +277,9 @@ createServer(async (request, response) => {
           field_source_url: { uri: "https://example.org/trees" },
           field_authors: ["A. Writer", "B. Writer"],
         },
-        relationships: { field_document: { data: { type: "file--file", id: "f" } } },
+        relationships,
       },
-      included: [
-        {
-          type: "file--file",
-          id: "f",
-          attributes: { filename: "trees.pdf", filesize: 2_340_000, uri: { url: "/system/files/trees.pdf" } },
-        },
-      ],
+      included: [file],
     });
   }
   return answer(request.url.includes(uuid(3)) ? 500 : 403, {});

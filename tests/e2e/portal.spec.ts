@@ -329,6 +329,8 @@ test.describe("signed in", () => {
     await results(page).first().getByRole("link").click();
     await expect(page).toHaveURL(MINE);
     await expect(page.getByText("Restricted", { exact: true }).first()).toBeVisible();
+    // Its file needs the session of the CMS too.
+    await expect(page.getByRole("link", { name: "sign in there" })).toHaveAttribute("href", /\/user\/login$/);
     await page.goto("/figures?place=TZ");
     await expect(page.getByRole("table")).toContainText("42 trees");
     await expect(page.getByRole("table").getByText("Restricted", { exact: true })).toBeVisible();
