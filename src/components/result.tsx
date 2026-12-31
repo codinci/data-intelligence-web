@@ -1,5 +1,5 @@
 import { PageLink } from "@/components/page-link";
-
+import { Restricted } from "@/components/restricted";
 import type { Hit, Passage } from "@/lib/engine";
 import { dateText, languageName, placeText, typeName } from "@/lib/format";
 
@@ -18,7 +18,9 @@ export function Result({ hit, names }: { hit: Hit; names: Map<string, string> })
       <h3>
         <PageLink href={`/documents/${hit.bundle}/${hit.document_uuid}`}>{hit.title}</PageLink>
       </h3>
-      <p className="facts">{facts.join(" · ")}</p>
+      <p className="facts">
+        {hit.is_restricted && <Restricted />} {facts.join(" · ")}
+      </p>
       {hit.passages.length > 0 && (
         <ul className="passages" aria-label="Passages">
           {hit.passages.map((passage, index) => (

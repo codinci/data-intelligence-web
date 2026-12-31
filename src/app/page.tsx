@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PageLink } from "@/components/page-link";
 
+import { Scope } from "@/components/account";
 import { choices, Filters } from "@/components/filters";
 import { Notice } from "@/components/notice";
 import { Pages } from "@/components/pages";
@@ -39,6 +40,7 @@ export default async function SearchPage({ searchParams }: Props) {
     // The key makes a new form for each search: otherwise "Clear" would leave the old boxes.
     <form action="/" method="get" key={searchHref(search)} role="search" aria-label="Documents">
       <h1>{search.q ? "Search results" : "Documents"}</h1>
+      <Scope />
       <div className="ask">
         <label htmlFor="q">Words, or a “phrase” in quotation marks</label>
         <div>
@@ -156,7 +158,7 @@ function Nothing({ search, total }: { search: Search; total: number }) {
       <p>
         {search.q
           ? "All words have to be in one passage. Try fewer or other words."
-          : "No public document fits here yet."}
+          : "There is no document to show here."}
         {hasFilters(search) && " Or remove a filter."}
       </p>
     </Notice>

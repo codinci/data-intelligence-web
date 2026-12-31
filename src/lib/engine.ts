@@ -3,6 +3,7 @@ import "server-only";
 import { config } from "./config";
 import { type FigureQuery, MAX_EXPORT, toFigures } from "./figure-query";
 import { type Search, toEngine } from "./query";
+import { currentReader } from "./session";
 import { signedHeaders } from "./signing";
 
 export interface Passage {
@@ -26,6 +27,7 @@ export interface Hit {
   licence: string | null;
   publication_date: string | null;
   source_url: string | null;
+  is_restricted: boolean;
   is_doubtful: boolean;
   is_cut: boolean;
   passages: Passage[];
@@ -73,7 +75,7 @@ export interface Figure extends Conflict {
 export interface FiguresResult {
   total: number;
   items: Figure[];
-  documents: Record<string, { title: string; bundle: string }>;
+  documents: Record<string, { title: string; bundle: string; is_restricted: boolean }>;
   measures: { key: string; indicator: string; measure: string; count: number }[];
   places: { key: string; name: string | null; count: number }[];
 }
@@ -114,7 +116,9 @@ export async function loadDomains(): Promise<Domain[] | null> {
 /** Returns nothing if there is no answer. The page then says so. */
 async function ask<T>(path: string, question?: Record<string, unknown>): Promise<T | null> {
   const method = question ? "POST" : "GET";
-  const body = question ? JSON.stringify(question) : "";
+  // Only here, so no question can forget it. Outside of the block below, which would catch a redirect.
+  const reader = question && (await currentReader())?.pass;
+  const body = question ? JSON.stringify({ ...question, reader }) : "";
   try {
     const response = await fetch(new URL(path, config.engineUrl), {
       method,

@@ -20,6 +20,8 @@ test.describe("every view", () => {
     "comparison without figures": "/compare?measure=test.trees.none",
     "comparison that does not load": "/compare?measure=test.trees.down",
     "document that does not load": REPORT.replace(/1$/, "3"),
+    "signed out": "/session?out",
+    "signing in failed": "/session?failed",
     "not found": "/documents/dataset/7f1c0000-0000-4000-8000-000000000009",
   })) {
     for (const colorScheme of ["light", "dark"] as const) {
@@ -148,7 +150,7 @@ test("figures lead to the page they stand on", async ({ page, request }) => {
   const source = await first.getByRole("link", { name: "Page 9" }).getAttribute("href");
   const answer = await request.get(source!, { maxRedirects: 0 });
   expect(answer.status()).toBe(307);
-  expect(answer.headers().location).toBe("http://cms.example.org/system/files/trees.pdf#page=9");
+  expect(answer.headers().location).toBe("http://127.0.0.1:4100/system/files/trees.pdf#page=9");
   // A document that is not public leads to its own page, which says so.
   const hidden = await request.get("/documents/dataset/7f1c0000-0000-4000-8000-000000000008/source?page=1");
   expect(hidden.status()).toBe(404);
@@ -205,7 +207,7 @@ test("the overview compares countries, and hides no contradiction", async ({ pag
   await page.goto("/overview?domain=large");
   await expect(page.getByText("There are 5,001 of these figures")).toBeVisible();
   await expect(page.getByRole("heading", { name: "No figure loaded" })).toBeVisible();
-  await expect(page.getByText("No public figure")).toHaveCount(0);
+  await expect(page.getByText("No figure to show")).toHaveCount(0);
   await page.goto("/overview?domain=down");
   await expect(page.getByRole("link", { name: "Try again" })).toHaveAttribute("href", "/overview?domain=down");
 });
@@ -229,12 +231,12 @@ test("countries are compared on a map and over time", async ({ page }) => {
   await expect(point).toHaveAttribute("href", "/documents/dataset/7f1c0000-0000-4000-8000-000000000002/source");
 
   await page.goto("/compare?measure=test.trees.number&country=UG&country=TZ");
-  await expect(page.getByRole("region", { name: "Tanzania" })).toContainText("No public figure for a year.");
+  await expect(page.getByRole("region", { name: "Tanzania" })).toContainText("No figure to show for a year.");
   // What was not loaded may still exist.
   await page.goto("/compare?measure=test.trees.number&country=UG&country=ML");
   await expect(page.getByRole("region", { name: "Mali" })).toContainText("Not all figures could be loaded");
   await page.goto("/compare?measure=test.trees.number&country=UG&country=RW");
-  await expect(page.getByText("No public figure, or one in another unit")).toBeVisible();
+  await expect(page.getByText("No figure to show, or one in another unit")).toBeVisible();
   const rwanda = page.getByRole("region", { name: "Rwanda" });
   await expect(rwanda).toContainText("Nothing that was loaded fits in a chart.");
   await expect(rwanda).toContainText("Some figures are in another unit");
@@ -244,7 +246,7 @@ test("countries are compared on a map and over time", async ({ page }) => {
   await page.getByRole("button", { name: "Show" }).click();
   await expect(page).toHaveURL("/compare?measure=test.trees.height&country=UG");
   await expect(page.getByRole("img", { name: "World map: Height" })).toBeVisible();
-  await expect(page.getByText("No public figure for a year")).toBeVisible();
+  await expect(page.getByText("No figure to show for a year")).toBeVisible();
 });
 
 test("figures can be taken into a spreadsheet, which runs nothing", async ({ page, request }) => {
@@ -256,7 +258,7 @@ test("figures can be taken into a spreadsheet, which runs nothing", async ({ pag
   expect(lines).toHaveLength(2);
   expect(lines[1]).toContain("Trees,Number of trees,-3,trees,Uganda,UG,2022,");
   expect(lines[1]).toContain(
-    "Made-up table,http://portal.example.org/documents/dataset/7f1c0000-0000-4000-8000-000000000002,,,4,'=1+1,person,",
+    "Made-up table,http://127.0.0.1:3000/documents/dataset/7f1c0000-0000-4000-8000-000000000002,public,,,4,'=1+1,person,",
   );
   expect((await request.get("/figures.csv?from=1999")).status()).toBe(503);
   const many = Array.from({ length: 51 }, (_, i) => `measure=a.b.c${i}`).join("&");
@@ -267,7 +269,7 @@ test("a document leads to its file and its source", async ({ page }) => {
   await page.goto(REPORT);
   await expect(page.getByRole("link", { name: /Open the file/ })).toHaveAttribute(
     "href",
-    "http://cms.example.org/system/files/trees.pdf",
+    "http://127.0.0.1:4100/system/files/trees.pdf",
   );
   await expect(page.getByRole("link", { name: "Where it was published" })).toHaveAttribute(
     "href",
@@ -281,7 +283,7 @@ test("restricted and unknown documents get the same answer", async ({ request })
     ["dataset/7f1c0000-0000-4000-8000-000000000008", "nothing/x"].map((path) => request.get(`/documents/${path}`)),
   );
   expect([first!.status(), second!.status()]).toEqual([404, 404]);
-  expect(await first!.text()).toContain("or it is not public");
+  expect(await first!.text()).toContain("or you may not see it");
 });
 
 test("the key stays on the server", async ({ page }) => {
@@ -299,4 +301,148 @@ test("only scripts of our own run", async ({ request }) => {
   const policy = (await request.get("/")).headers()["content-security-policy"];
   expect(policy).toMatch(/script-src 'self' 'nonce-[^']+' 'strict-dynamic';/);
   expect(policy).not.toContain("unsafe");
+});
+
+test.describe("signed in", () => {
+  // One after another, because they share who comes next.
+  test.describe.configure({ mode: "serial" });
+  const CMS = "http://127.0.0.1:4100";
+  const MINE = REPORT.replace(/1$/, "4");
+  const signIn = async (page: Page, name: string, address = "/") => {
+    await page.request.get(`${CMS}/next?name=${name}`);
+    await page.goto(address);
+    await page.getByRole("banner").getByRole("link", { name: "Sign in" }).click();
+  };
+
+  test("people see what they may, and are told what is restricted", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByText("Restricted")).toHaveCount(0);
+    await signIn(page, "ada", "/?q=tree&sort=newest");
+    // Back where they were.
+    await expect(page).toHaveURL("/?q=tree&sort=newest");
+    await expect(page.getByRole("banner")).toContainText("Ada");
+    await expect(page.getByText("your own restricted ones")).toBeVisible();
+    await expect(results(page)).toHaveCount(4);
+    await expect(results(page).first()).toContainText("Restricted");
+    await expect(results(page).nth(1)).not.toContainText("Restricted");
+
+    await results(page).first().getByRole("link").click();
+    await expect(page).toHaveURL(MINE);
+    await expect(page.getByText("Restricted", { exact: true }).first()).toBeVisible();
+    await page.goto("/figures?place=TZ");
+    await expect(page.getByRole("table")).toContainText("42 trees");
+    await expect(page.getByRole("table").getByText("Restricted", { exact: true })).toBeVisible();
+    await expect(page.getByText("This page also uses a restricted document")).toBeVisible();
+    for (const address of ["/overview", "/compare?measure=test.trees.number&country=TZ"]) {
+      await page.goto(address);
+      await expect(page.getByText("This page also uses a restricted document")).toBeVisible();
+    }
+    const table = await (await page.request.get("/figures.csv?place=TZ")).text();
+    expect(table).toContain(`${MINE},restricted,`);
+    // Published ones only, also of one's own.
+    expect((await page.request.get(REPORT.replace(/1$/, "6"))).status()).toBe(404);
+  });
+
+  test("every view stays accessible", async ({ page }) => {
+    await signIn(page, "ada");
+    for (const address of ["/", MINE, "/figures", "/session"]) {
+      await page.goto(address);
+      for (const width of [1280, 320]) {
+        await page.setViewportSize({ width, height: 800 });
+        const { violations } = await new AxeBuilder({ page }).analyze();
+        expect(violations.map((one) => one.id)).toEqual([]);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      }
+    }
+  });
+
+  test("a reviewer sees all, and nobody's page is kept", async ({ page }) => {
+    await signIn(page, "eve");
+    await expect(page.getByText("all restricted ones")).toBeVisible();
+    await expect(results(page)).toHaveCount(5);
+    for (const address of ["/", "/figures", "/figures.csv", MINE]) {
+      const answer = await page.request.get(address);
+      expect(answer.headers()["cache-control"]).toContain("no-store");
+      expect(await answer.text()).not.toMatch(/token-|pass-all/);
+    }
+    const [cookie] = await page.context().cookies();
+    expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Lax", name: "nuruiq-session" });
+    expect(await page.context().cookies()).toHaveLength(1);
+  });
+
+  test("signing out ends the token", async ({ page, request }) => {
+    await signIn(page, "ada");
+    const [cookie] = await page.context().cookies();
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("You are signed out of the portal");
+    await expect(page.getByRole("link", { name: "sign out of the CMS" })).toHaveAttribute("href", `${CMS}/user/logout`);
+    expect(await page.context().cookies()).toHaveLength(0);
+    await page.goto("/");
+    await expect(results(page)).toHaveCount(3);
+    expect((await page.request.get(MINE)).status()).toBe(404);
+    // Also for somebody who has a copy of it.
+    const old = await request.get("/", { headers: { Cookie: `nuruiq-session=${cookie!.value}` } });
+    expect(old.url()).toContain("/session?to=%2F");
+  });
+
+  test("a session that has ended does not look as if things were gone", async ({ page }) => {
+    await signIn(page, "ada");
+    await page.request.get(`${CMS}/end-all`);
+    // Also while going from page to page.
+    await page.getByRole("link", { name: "Figures" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("You are not signed in any more");
+    await page.getByRole("link", { name: "Sign in again" }).click();
+    await expect(page).toHaveURL("/figures");
+    await expect(page.getByRole("banner")).toContainText("Ada");
+    await page.request.get(`${CMS}/end-all`);
+    for (const address of ["/figures.csv", `${MINE}/source`, "/overview", MINE]) {
+      const answer = await page.request.get(address);
+      expect(answer.url()).toContain(`/session?to=${encodeURIComponent(address)}`);
+    }
+    await page.goto("/");
+    await page.getByRole("main").getByRole("button", { name: "Sign out" }).click();
+    await page.goto("/");
+    await expect(results(page)).toHaveCount(3);
+  });
+
+  test("if the account cannot be checked, the portal says so", async ({ page }) => {
+    await signIn(page, "down", "/figures");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your account cannot be checked at the moment");
+    await expect(page.getByRole("link", { name: "Try again" })).toHaveAttribute("href", "/figures");
+  });
+
+  test("a code that this browser did not ask for is refused", async ({ page, request }) => {
+    for (const address of ["/signed-in", "/signed-in?code=x&state=y", "/signed-in?code=x&state=", "/signed-in?error=access_denied"]) {
+      const answer = await request.get(address);
+      expect(answer.url()).toContain("/session?failed");
+      expect(await answer.text()).toContain("Signing in did not work");
+    }
+    // The right state with the code of somebody else.
+    await page.request.get("/sign-in", { maxRedirects: 0 });
+    const [started] = await page.context().cookies();
+    const { state } = JSON.parse(decodeURIComponent(started!.value)) as { state: string };
+    const other = await request.get("/sign-in", { maxRedirects: 0 });
+    const theirs = await request.get(other.headers().location!, { maxRedirects: 0 });
+    const code = new URL(theirs.headers().location!).searchParams.get("code");
+    const answer = await page.request.get(`/signed-in?code=${code}&state=${state}`);
+    expect(answer.url()).toContain("/session?failed");
+  });
+
+  test("signing in leads back only into the portal", async ({ page }) => {
+    await page.request.get(`${CMS}/next?name=ada`);
+    for (const to of ["//other.example", "/\\other.example", "https://other.example", "/.//other.example", "javascript:alert(1)"]) {
+      await page.goto(`/sign-in?to=${encodeURIComponent(to)}`);
+      await expect(page).toHaveURL("http://127.0.0.1:3000/");
+    }
+  });
+
+  test("it works without scripts", async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, baseURL: "http://127.0.0.1:3000" });
+    const page = await context.newPage();
+    await signIn(page, "ada", "/figures?place=TZ");
+    await expect(page).toHaveURL("/figures?place=TZ");
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page.getByText("You are signed out")).toBeVisible();
+    await context.close();
+  });
 });

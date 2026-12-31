@@ -5,6 +5,7 @@ import { Figures } from "@/components/figures";
 import { Notice } from "@/components/notice";
 import { PageLink } from "@/components/page-link";
 import { Pages } from "@/components/pages";
+import { RestrictedNote } from "@/components/restricted";
 import { findFigures, type FiguresResult } from "@/lib/engine";
 import {
   FIGURES_PAGE_SIZE,
@@ -30,7 +31,7 @@ export default async function FiguresPage({ searchParams }: { searchParams: Prom
     <form action="/figures" method="get" key={figuresHref(query)} role="search" aria-label="Figures">
       <h1>Figures</h1>
       <p className="intro">
-        Each one was read from a public document and links to the place where it stands. Those that
+        Each one was read from a document and links to the place where it stands. Those that
         still need a check are not shown.
       </p>
       {found ? (
@@ -82,6 +83,7 @@ function Answer({ query, found }: { query: FigureQuery; found: FiguresResult }) 
           </p>
         )}
         <Chosen query={query} found={found} measures={measures} places={places} />
+        <RestrictedNote documents={found.documents} />
         <Figures found={found} />
         {found.items.length === 0 && <Nothing query={query} total={found.total} />}
         <Pages

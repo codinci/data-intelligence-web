@@ -122,6 +122,39 @@ header.site nav {
   margin-left: auto;
 }
 
+.account,
+.account form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+
+.account span {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+button.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+
+.restricted {
+  display: inline-block;
+  padding-inline: 0.45em;
+  border: 1px solid var(--alert);
+  border-radius: 3px;
+  color: var(--alert);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
 .brand {
   font-size: 1.3rem;
   font-weight: 700;

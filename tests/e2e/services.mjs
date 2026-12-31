@@ -3,8 +3,11 @@
  *
  * It checks the signature as the engine does, and can be told to fail: a search for "down",
  * figures from 1999, the domain "down" and the document whose UUID ends in 3 get no answer.
+ *
+ * People sign in without a password here. Who comes next is set at /next: "ada" sees her own
+ * restricted report, "eve" all of them, and "down" makes the check of the account fail.
  */
-import { createHash, createHmac } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 
 const uuid = (last) => `7f1c0000-0000-4000-8000-00000000000${last}`;
@@ -29,6 +32,7 @@ const hit = (last, title, more = {}) => ({
   licence: null,
   publication_date: "2023-06-01",
   source_url: null,
+  is_restricted: false,
   is_doubtful: false,
   is_cut: false,
   passages: [],
@@ -53,9 +57,14 @@ const documents = [
 const countries = ["Kenya", "Uganda", "Tanzania", "Ethiopia", "Rwanda", "Burundi", "Somalia", "Sudan", "Chad", "Mali"];
 const codes = ["KE", "UG", "TZ", "ET", "RW", "BI", "SO", "SD", "TD", "ML"];
 
-function search({ q, countries: chosen = [], offset }) {
+const restricted = {
+  own: [hit(4, "Ada’s restricted report", { is_restricted: true })],
+  all: [hit(4, "Ada’s restricted report", { is_restricted: true }), hit(5, "Another restricted report", { is_restricted: true })],
+};
+
+function search({ q, countries: chosen = [], offset, reader }) {
   if (q === "nothing") return { total: 0, items: [], facets: {} };
-  const items = documents.filter((one) => chosen.length === 0 || one.countries.some((code) => chosen.includes(code)));
+  const items = [...(restricted[passes.get(reader)] ?? []), ...documents].filter((one) => chosen.length === 0 || one.countries.some((code) => chosen.includes(code)));
   return {
     total: q === "many" ? 45 : items.length,
     items: q === "many" && offset > 40 ? [] : items,
@@ -103,9 +112,10 @@ const figures = [
   figure(13, 1, { measure_key: "height", measure: "Height", value: "12", unit: "m", place: null, place_code: null, period: null }),
 ];
 
-function findFigures({ document_uuid, measures = [], places = [], newest: isNewest, from_year, to_year, offset, limit }) {
+function findFigures({ document_uuid, measures = [], places = [], newest: isNewest, from_year, to_year, offset, limit, reader }) {
   if (from_year === 1998) return { total: 0, items: [], documents: {}, measures: [], places: [] };
-  const items = (isNewest ? newest : figures).filter(
+  const mine = passes.has(reader) ? [figure(17, 4, { value: "42", place: "Tanzania", place_code: "TZ" })] : [];
+  const items = [...(isNewest ? newest : figures), ...mine].filter(
     (one) =>
       (!document_uuid || one.document_uuid === document_uuid) &&
       (!measures.length || measures.includes(`${one.indicator_key}.${one.measure_key}`)) &&
@@ -115,8 +125,9 @@ function findFigures({ document_uuid, measures = [], places = [], newest: isNewe
     total: to_year === 2001 ? 120 : measures.includes("test.trees.last") || places.includes("ML") || places.includes("RW") ? 5001 : items.length,
     items: offset > 100 ? [] : items.slice(0, limit),
     documents: {
-      [uuid(1)]: { title: "Made-up report on trees", bundle: "research_report" },
-      [uuid(2)]: { title: "Made-up table", bundle: "dataset" },
+      [uuid(1)]: { title: "Made-up report on trees", bundle: "research_report", is_restricted: false },
+      [uuid(2)]: { title: "Made-up table", bundle: "dataset", is_restricted: false },
+      ...(mine.length > 0 && { [uuid(4)]: { title: "Ada’s restricted report", bundle: "research_report", is_restricted: true } }),
     },
     measures: [
       { key: "test.trees.number", indicator: "Trees", measure: "Number of trees", count: 2 },
@@ -166,6 +177,55 @@ function isSigned(request, body) {
   return h("signature") === expected && h("content-sha256") === hash;
 }
 
+const passes = new Map([["pass-own", "own"], ["pass-all", "all"]]);
+const people = {
+  ada: { name: "Ada", restricted: "own", pass: "pass-own" },
+  eve: { name: "Eve", restricted: "all", pass: "pass-all" },
+};
+let next = "ada";
+const codes_given = new Map();
+const tokens = new Map();
+
+/** The parts of the CMS about people. Returns nothing for another address. */
+function account(request, body) {
+  const url = new URL(request.url, "http://cms");
+  const token = request.headers.authorization?.replace("Bearer ", "");
+  if (url.pathname === "/next") {
+    next = url.searchParams.get("name");
+    return [200, {}];
+  }
+  if (url.pathname === "/oauth/authorize") {
+    const given = Object.fromEntries(url.searchParams);
+    if (given.client_id !== "portal" || given.response_type !== "code" || given.scope !== "portal" || given.code_challenge_method !== "S256") return [400, {}];
+    const code = randomBytes(8).toString("hex");
+    codes_given.set(code, given);
+    return [303, {}, `${given.redirect_uri}?${new URLSearchParams({ code, state: given.state })}`];
+  }
+  if (url.pathname === "/oauth/token") {
+    const given = Object.fromEntries(new URLSearchParams(body));
+    const started = codes_given.get(given.code);
+    codes_given.delete(given.code);
+    const isRight =
+      started?.redirect_uri === given.redirect_uri &&
+      given.client_secret === process.env.PORTAL_OAUTH_SECRET &&
+      createHash("sha256").update(given.code_verifier).digest("base64url") === started.code_challenge;
+    if (!isRight) return [400, {}];
+    const value = `token-${randomBytes(8).toString("hex")}`;
+    tokens.set(value, next);
+    return [200, { access_token: value, token_type: "Bearer", expires_in: 3600 }];
+  }
+  if (url.pathname === "/portal/reader") {
+    if (tokens.get(token) === "down") return [500, {}];
+    return people[tokens.get(token)] ? [200, people[tokens.get(token)]] : [401, {}];
+  }
+  if (url.pathname === "/portal/sign-out") return tokens.delete(token) ? [204] : [401, {}];
+  if (url.pathname === "/end-all") {
+    tokens.clear();
+    return [200, {}];
+  }
+  return null;
+}
+
 createServer(async (request, response) => {
   let body = "";
   for await (const chunk of request) body += chunk;
@@ -174,6 +234,11 @@ createServer(async (request, response) => {
     response.end(JSON.stringify(content));
   };
   if (request.url === "/ready") return answer(200, {});
+  const [status, content, location] = account(request, body) ?? [];
+  if (status) {
+    response.writeHead(status, { "Content-Type": "application/json", ...(location && { Location: location }) });
+    return response.end(content && JSON.stringify(content));
+  }
   if (request.url === "/v1/search") {
     const query = JSON.parse(body);
     if (!isSigned(request, body)) return answer(401, {});
@@ -187,6 +252,13 @@ createServer(async (request, response) => {
     if (!isSigned(request, body)) return answer(401, {});
     return query.from_year === 1999 || query.measures?.includes("test.trees.down") ? answer(503, {}) : answer(200, findFigures(query));
   }
+  // One of Ada's, and a draft of hers.
+  for (const [last, isPublished] of [[4, true], [6, false]]) {
+    if (request.url.startsWith(`/jsonapi/node/research_report/${uuid(last)}?`) && people[tokens.get(request.headers.authorization?.slice(7))]) {
+      const attributes = { title: "Ada’s restricted report", status: isPublished, field_access_level: "restricted" };
+      return answer(200, { data: { type: "node--research_report", id: uuid(last), attributes } });
+    }
+  }
   if (request.url.startsWith(`/jsonapi/node/research_report/${uuid(1)}?`)) {
     return answer(200, {
       data: {
@@ -194,6 +266,8 @@ createServer(async (request, response) => {
         id: uuid(1),
         attributes: {
           title: "Made-up report on trees",
+          status: true,
+          field_access_level: "public",
           field_summary: "A summary that nobody wrote.\n\nWith <b>two</b> paragraphs.",
           field_publication_date: "2023-06-01",
           field_licence: "CC-BY-4.0",

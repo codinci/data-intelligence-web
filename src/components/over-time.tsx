@@ -47,7 +47,7 @@ export function OverTime({
 
 function emptyText({ long, other }: Line, isCut: boolean): string {
   if (long + other > 0) return isCut ? "Nothing that was loaded fits in a chart." : "Nothing that fits in a chart.";
-  return isCut ? "Not all figures could be loaded, and none for a year was among them." : "No public figure for a year.";
+  return isCut ? "Not all figures could be loaded, and none for a year was among them." : "No figure to show for a year.";
 }
 
 function countText(count: number, isCut: boolean): string {
