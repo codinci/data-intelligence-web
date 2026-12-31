@@ -42,9 +42,16 @@ describe("the rows of a measure", () => {
       ["500.0", true],
     ]);
     const long = rows(figure("KE", "9007199254740992"), figure("KE", "9007199254740993"), figure("KE", "100"));
-    expect(long[0]!.bars.map((one) => one.figure.value)).toEqual(["9007199254740992", "9007199254740993", "100"]);
+    expect(long[0]!.bars.map((one) => one.figure.value)).toEqual(["9007199254740993", "9007199254740992", "100"]);
     expect([row!.isDisputed, row!.more]).toEqual([true, 0]);
     expect(rows(...["1", "2", "3", "4", "5"].map((value) => figure("KE", value)))[0]).toMatchObject({ more: 2 });
+  });
+
+  it("are in order by every digit", () => {
+    const values = ["-0.5", "9007199254740992", "0.25", "9007199254740993", "-2", "0.3"];
+    const codes = ["AA", "BB", "CC", "DD", "EE", "FF"];
+    const found = rows(...values.map((value, index) => figure(codes[index]!, value)));
+    expect(found.map((row) => row.code)).toEqual(["DD", "BB", "FF", "CC", "AA", "EE"]);
   });
 
   it("have bars that start at zero", () => {

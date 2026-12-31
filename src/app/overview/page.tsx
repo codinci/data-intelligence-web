@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Overview" };
 export default async function OverviewPage({ searchParams }: { searchParams: Promise<Params> }) {
   const chosen = valuesOf((await searchParams).domain)[0];
   const domains = (await loadDomains())?.filter((one) => one.dashboard.length > 0);
-  if (!domains) return <Unavailable />;
+  if (!domains) return <Unavailable domain={chosen} />;
   const domain = domains.find((one) => one.key === chosen) ?? domains[0];
   if (!domain) {
     return (
@@ -84,7 +84,7 @@ function Unavailable({ domain }: { domain?: string }) {
   return (
     <Notice title="The overview cannot be loaded at the moment" isPage>
       <p>
-        <PageLink href={domain ? `/overview?domain=${domain}` : "/overview"}>Try again</PageLink> in a minute.
+        <PageLink href={domain ? `/overview?domain=${encodeURIComponent(domain)}` : "/overview"}>Try again</PageLink> in a minute.
       </p>
     </Notice>
   );
@@ -121,7 +121,7 @@ function Panel({
         </thead>
         <tbody>
           {rows.slice(0, SHOWN_COUNTRIES).map((row) => (
-            <CountryRows key={row.code} row={row} measure={measure} found={found} />
+            <CountryRows key={row.code} isCut={isCut} row={row} measure={measure} found={found} />
           ))}
         </tbody>
       </table>
@@ -137,7 +137,17 @@ function Panel({
   );
 }
 
-function CountryRows({ row, measure, found }: { row: Row; measure: DashboardMeasure; found: FiguresResult }) {
+function CountryRows({
+  row,
+  measure,
+  found,
+  isCut,
+}: {
+  row: Row;
+  measure: DashboardMeasure;
+  found: FiguresResult;
+  isCut: boolean;
+}) {
   const here = figuresHref(readFigureQuery({ measure: measure.key, place: row.code }));
   return row.bars.map((bar, index) => (
     <tr key={bar.figure.id} className={index === 0 ? "first" : undefined}>
@@ -145,7 +155,7 @@ function CountryRows({ row, measure, found }: { row: Row; measure: DashboardMeas
         <th scope="row" rowSpan={row.bars.length}>
           <PageLink href={here}>{row.name}</PageLink>
           {row.isDisputed && <span className="warning">Sources disagree</span>}
-          {row.more > 0 && <span className="warning">{row.more} more values</span>}
+          {row.more > 0 && <span className="warning">{isCut ? "More values" : `${row.more} more values`}</span>}
         </th>
       )}
       <td>

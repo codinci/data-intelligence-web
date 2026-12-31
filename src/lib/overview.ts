@@ -57,10 +57,20 @@ export function rowsOf(measure: { key: string; unit: string }, { items, places }
         isDisputed: figures.some((one) => one.conflicts.length > 0),
       };
     })
-    .sort((a, b) => size(b) - size(a) || a.name.localeCompare(b.name));
+    // The first bar is the largest.
+    .sort((a, b) => descending(a.bars[0]!.figure, b.bars[0]!.figure) || a.name.localeCompare(b.name));
 }
 
-const size = (row: Row) => Math.max(...row.bars.map((one) => Number(one.figure.value)));
+/** The largest first, by every digit: a number would lose the last ones. */
+function descending(a: Figure, b: Figure): number {
+  const digits = Math.max(...[a, b].map((one) => one.value.split(".")[1]?.length ?? 0));
+  const whole = ({ value }: Figure) => {
+    const [before, after = ""] = value.split(".");
+    return BigInt(before + after.padEnd(digits, "0"));
+  };
+  const [one, other] = [whole(a), whole(b)];
+  return one === other ? 0 : one < other ? 1 : -1;
+}
 
 /** Each value once, the largest first. Of the same one, that which a person checked. */
 function distinct(figures: Figure[]): Figure[] {
@@ -71,5 +81,5 @@ function distinct(figures: Figure[]): Figure[] {
     const key = `${value} ${one.unit}`;
     if (!values.has(key) || (one.is_confirmed && !values.get(key)!.is_confirmed)) values.set(key, one);
   }
-  return [...values.values()].sort((a, b) => Number(b.value) - Number(a.value));
+  return [...values.values()].sort(descending);
 }
