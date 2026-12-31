@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { dateText, languageName, placeText, sizeText, typeName } from "@/lib/format";
+import { dateText, languageName, placeText, licenceName, sizeText, typeName } from "@/lib/format";
 
 const nowhere = { page: null, row_start: null, row_end: null, block_start: null, block_end: null };
 
@@ -23,4 +23,11 @@ it("writes names, dates and sizes", () => {
   expect(languageName("not a code")).toBe("not a code");
   expect(sizeText(20)).toBe("1 kB");
   expect(sizeText(2_340_000)).toBe("2.3 MB");
+});
+
+it("a licence reads as people write it, and an unknown one gives no permission", () => {
+  expect(licenceName("CC-BY-SA-4.0")).toBe("CC BY-SA 4.0");
+  expect(licenceName("CC0-1.0")).toBe("CC0 1.0");
+  expect(licenceName("all-rights-reserved")).toBe("All rights reserved");
+  expect(licenceName("unknown")).toMatch(/^Not known/);
 });

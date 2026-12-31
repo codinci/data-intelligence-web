@@ -28,7 +28,7 @@ export function Result({ hit, names }: { hit: Hit; names: Map<string, string> })
       )}
       {hit.is_doubtful && (
         <p className="warning">
-          The text was hard to read by machine, and nobody has checked it. Compare it with the file.
+          Read by machine with some doubt, and not checked yet. Compare it with the file.
         </p>
       )}
       {hit.is_cut && <p className="warning">Only the beginning of this long document is searched.</p>}

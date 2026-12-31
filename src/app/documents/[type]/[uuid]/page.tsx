@@ -5,7 +5,7 @@ import { cache, type ReactNode } from "react";
 
 import { Notice } from "@/components/notice";
 import { type CmsDocument, loadDocument } from "@/lib/cms";
-import { dateText, languageName, sizeText, typeName } from "@/lib/format";
+import { dateText, languageName, licenceName, sizeText, typeName } from "@/lib/format";
 
 interface Props {
   params: Promise<{ type: string; uuid: string }>;
@@ -56,7 +56,7 @@ export default async function DocumentPage({ params }: Props) {
         <Fact name="Projects">{found.projects.join(", ")}</Fact>
         <Fact name="Language">{found.language && languageName(found.language)}</Fact>
         <Fact name="Version">{found.version}</Fact>
-        <Fact name="Licence">{found.licence}</Fact>
+        <Fact name="Licence">{found.licence && licenceName(found.licence)}</Fact>
       </dl>
     </article>
   );

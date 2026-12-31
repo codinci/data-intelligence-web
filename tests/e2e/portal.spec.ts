@@ -95,10 +95,10 @@ test("a passage says where it stands, and stays text", async ({ page }) => {
 
 test("what is uncertain is said", async ({ page }) => {
   await page.goto("/");
-  await expect(results(page).nth(1)).toContainText("nobody has checked it");
+  await expect(results(page).nth(1)).toContainText("not checked yet");
   await expect(results(page).nth(1)).toContainText("Only the beginning");
   await expect(results(page).nth(1)).toContainText("4 countries");
-  await expect(results(page).first()).not.toContainText("nobody has checked it");
+  await expect(results(page).first()).not.toContainText("not checked yet");
 });
 
 test("pages of results", async ({ page }) => {

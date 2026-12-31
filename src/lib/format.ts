@@ -55,3 +55,10 @@ export function placeText(place: Place): string {
 function range(word: string, start: number, end: number | null): string {
   return end === null || end === start ? `${word} ${start}` : `${word}s ${start}–${end}`;
 }
+
+/** "CC-BY-SA-4.0" as people write it: "CC BY-SA 4.0". */
+export function licenceName(code: string): string {
+  if (code === "unknown") return "Not known. Ask the publisher before you reuse it.";
+  if (code === "all-rights-reserved") return "All rights reserved";
+  return code.replace(/^CC-/, "CC ").replace(/-(?=[\d.]+$)/, " ");
+}
