@@ -1,0 +1,26 @@
+import { expect, it } from "vitest";
+
+import { dateText, languageName, placeText, sizeText, typeName } from "@/lib/format";
+
+const nowhere = { page: null, row_start: null, row_end: null, block_start: null, block_end: null };
+
+it.each([
+  [{ ...nowhere, page: 9 }, "Page 9"],
+  [{ ...nowhere, row_start: 2, row_end: 40 }, "Rows 2–40"],
+  [{ ...nowhere, block_start: 3, block_end: 3 }, "Paragraph 3"],
+  [{ ...nowhere, block_start: 3, block_end: 3, row_start: 1, row_end: 5 }, "Paragraph 3, Rows 1–5"],
+  [nowhere, ""],
+])("says where a passage stands", (place, expected) => {
+  expect(placeText(place)).toBe(expected);
+});
+
+it("writes names, dates and sizes", () => {
+  expect(typeName("research_report")).toBe("Research report");
+  expect(dateText("2023-06-01")).toBe("1 June 2023");
+  expect(dateText("soon")).toBe("soon");
+  expect(languageName("sw")).toBe("Swahili");
+  expect(languageName("und")).toBe("Unknown language");
+  expect(languageName("not a code")).toBe("not a code");
+  expect(sizeText(20)).toBe("1 kB");
+  expect(sizeText(2_340_000)).toBe("2.3 MB");
+});

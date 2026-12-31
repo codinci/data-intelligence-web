@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - name: Lint, types, unit tests and browser tests
+        run: sh scripts/test.sh
+      - name: Production image starts
+        run: |
+          docker build --target prod -t web:prod .
+          docker run -d --name web -p 3000:3000 web:prod
+          for _ in $(seq 20); do curl -fsS http://localhost:3000/health && exit 0; sleep 1; done
+          docker logs web; exit 1

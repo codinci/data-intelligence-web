@@ -1,0 +1,57 @@
+const languages = new Intl.DisplayNames("en", { type: "language", fallback: "code" });
+
+export function languageName(code: string): string {
+  if (code === "und") return "Unknown language";
+  try {
+    return languages.of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+/** "research_report" is "Research report". The CMS decides which types there are. */
+export function typeName(key: string): string {
+  const words = key.replaceAll("_", " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** "2023-06-01" as "1 June 2023", in every time zone. */
+export function dateText(date: string): string {
+  const day = new Date(`${date}T00:00:00Z`);
+  return Number.isNaN(day.getTime())
+    ? date
+    : day.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+}
+
+export function numberText(value: number): string {
+  return value.toLocaleString("en");
+}
+
+export function sizeText(bytes: number): string {
+  return bytes < 1_000_000
+    ? `${numberText(Math.max(1, Math.round(bytes / 1000)))} kB`
+    : `${(bytes / 1_000_000).toFixed(1)} MB`;
+}
+
+interface Place {
+  page: number | null;
+  row_start: number | null;
+  row_end: number | null;
+  block_start: number | null;
+  block_end: number | null;
+}
+
+/** Where a passage stands, in the words that help to find it there. */
+export function placeText(place: Place): string {
+  const parts = [];
+  if (place.page !== null) parts.push(`Page ${place.page}`);
+  if (place.page === null && place.block_start !== null) {
+    parts.push(range("Paragraph", place.block_start, place.block_end));
+  }
+  if (place.row_start !== null) parts.push(range("Row", place.row_start, place.row_end));
+  return parts.join(", ");
+}
+
+function range(word: string, start: number, end: number | null): string {
+  return end === null || end === start ? `${word} ${start}` : `${word}s ${start}–${end}`;
+}
