@@ -1,6 +1,7 @@
 import "server-only";
 
 import { config } from "./config";
+import { type FigureQuery, toFigures } from "./figure-query";
 import { type Search, toEngine } from "./query";
 import { signedHeaders } from "./signing";
 
@@ -42,10 +43,55 @@ export interface SearchResult {
   facets: Record<string, FacetValue[]>;
 }
 
+export interface Conflict {
+  id: number;
+  document_uuid: string;
+  value: string;
+  unit: string;
+  page: number | null;
+  row: number | null;
+}
+
+export interface Figure extends Conflict {
+  indicator_key: string;
+  indicator: string;
+  measure_key: string;
+  measure: string;
+  quote: string;
+  period: string | null;
+  period_start: string | null;
+  /** The day after the last. */
+  period_end: string | null;
+  place: string | null;
+  place_code: string | null;
+  block: number | null;
+  is_confirmed: boolean;
+  /** Figures for the same measure, place and period that say something else. */
+  conflicts: Conflict[];
+}
+
+export interface FiguresResult {
+  total: number;
+  items: Figure[];
+  documents: Record<string, { title: string; bundle: string }>;
+  measures: { key: string; indicator: string; measure: string; count: number }[];
+  places: { key: string; name: string | null; count: number }[];
+}
+
+export function searchDocuments(search: Search): Promise<SearchResult | null> {
+  return ask("/v1/search", toEngine(search));
+}
+
+export function findFigures(
+  query: FigureQuery,
+  part: { offset: number; limit: number },
+): Promise<FiguresResult | null> {
+  return ask("/v1/observations/search", toFigures(query, part));
+}
+
 /** Returns nothing if there is no answer. The page then says so. */
-export async function searchDocuments(search: Search): Promise<SearchResult | null> {
-  const path = "/v1/search";
-  const body = JSON.stringify(toEngine(search));
+async function ask<T>(path: string, question: Record<string, unknown>): Promise<T | null> {
+  const body = JSON.stringify(question);
   try {
     const response = await fetch(new URL(path, config.engineUrl), {
       method: "POST",
@@ -62,10 +108,10 @@ export async function searchDocuments(search: Search): Promise<SearchResult | nu
     if (!response.ok) {
       throw new Error(`The engine answered ${response.status}.`);
     }
-    return (await response.json()) as SearchResult;
+    return (await response.json()) as T;
   } catch (error) {
-    // Not what somebody searched for.
-    console.error("Search failed:", error instanceof Error ? error.message : "unknown error");
+    // Not what somebody asked for.
+    console.error(`${path} failed:`, error instanceof Error ? error.message : "unknown error");
     return null;
   }
 }

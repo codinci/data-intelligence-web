@@ -110,6 +110,12 @@ footer.site p {
   font-size: 0.9rem;
 }
 
+header.site nav {
+  display: flex;
+  gap: 1.25rem;
+  margin-left: auto;
+}
+
 .brand {
   font-size: 1.3rem;
   font-weight: 700;
@@ -411,6 +417,105 @@ mark {
   font-size: 1.2rem;
 }
 
+/* Figures */
+
+.intro {
+  max-width: 44rem;
+  margin-block: 0.75rem 2rem;
+  color: var(--soft);
+}
+
+.soft {
+  color: var(--soft);
+}
+
+.aside {
+  display: block;
+  font-size: 0.9rem;
+}
+
+table.figures {
+  width: 100%;
+  margin-bottom: 2rem;
+  border-collapse: collapse;
+}
+
+.figures caption {
+  padding-block: 0.75rem 0.5rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.figures caption span {
+  margin-left: 0.5rem;
+  color: var(--soft);
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+
+.figures th {
+  color: var(--soft);
+  font-size: 0.9rem;
+  font-weight: 400;
+  text-align: left;
+}
+
+.figures th,
+.figures td {
+  padding: 0.6rem 1rem 0.6rem 0;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+
+.figures td:last-child {
+  width: 55%;
+  padding-right: 0;
+  overflow-wrap: anywhere;
+}
+
+.figures .value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.figures td.value {
+  font-weight: 600;
+}
+
+.figures .quote {
+  color: var(--soft);
+  font-size: 0.95rem;
+}
+
+.figures .place {
+  color: var(--soft);
+}
+
+.figures .warning {
+  margin-top: 0.3rem;
+}
+
+.years {
+  display: flex;
+  gap: 1rem;
+}
+
+.years label {
+  color: var(--soft);
+}
+
+.years input {
+  display: block;
+  width: 5.5rem;
+  padding: 0.4rem 0.6rem;
+  font: inherit;
+  color: var(--ink);
+  background: var(--sheet);
+  border: 1px solid var(--soft);
+  border-radius: 6px;
+}
+
 /* Document */
 
 .document {
@@ -474,6 +579,38 @@ dd {
 
   .narrow {
     display: block;
+  }
+
+  header.site nav {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .figures thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .figures :is(tbody, td) {
+    display: block;
+  }
+
+  .figures tr {
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    column-gap: 1rem;
+    padding-block: 0.7rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .figures td {
+    padding: 0;
+    border: 0;
+  }
+
+  .figures td:last-child {
+    grid-column: 1 / -1;
+    width: auto;
   }
 
   .passages li,

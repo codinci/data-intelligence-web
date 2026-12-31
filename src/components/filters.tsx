@@ -1,5 +1,6 @@
+import { type Choice, Choices } from "@/components/choices";
 import type { FacetValue } from "@/lib/engine";
-import { languageName, numberText, typeName } from "@/lib/format";
+import { languageName, typeName } from "@/lib/format";
 import { FILTER_NAMES, FILTERS, type FilterName, type Search } from "@/lib/query";
 
 const TITLES: Record<FilterName, string> = {
@@ -10,15 +11,6 @@ const TITLES: Record<FilterName, string> = {
   domain: "Subject",
   language: "Language",
 };
-const SHOWN = 8;
-
-interface Choice {
-  key: FacetValue["key"];
-  label: string;
-  /** Null if the engine did not say. */
-  count: number | null;
-  isChosen: boolean;
-}
 
 export function valueName(name: FilterName, value: Pick<FacetValue, "key" | "name">): string {
   const key = String(value.key);
@@ -51,39 +43,15 @@ export function choices(
   return all;
 }
 
-/** A part of the search form, so it needs no script. */
+/** A part of the search form. */
 export function Filters({ search, facets }: { search: Search; facets: Record<string, FacetValue[]> }) {
-  return FILTER_NAMES.map((name) => {
-    const values = choices(name, search.filters[name], facets[FILTERS[name]] ?? []);
-    if (values.length === 0) return null;
-    const first = values.slice(0, SHOWN);
-    const rest = values.slice(SHOWN);
-    const boxes = (some: typeof values) =>
-      some.map((value) => (
-        <label key={value.key} className="choice">
-          <input type="checkbox" name={name} value={value.key} defaultChecked={value.isChosen} />
-          <span>{value.label}</span>
-          {value.count !== null && (
-            <span className="count">
-              {numberText(value.count)}
-              <span className="hidden"> {value.count === 1 ? "document" : "documents"}</span>
-            </span>
-          )}
-        </label>
-      ));
-    return (
-      <fieldset key={name}>
-        <legend>{TITLES[name]}</legend>
-        {boxes(first)}
-        {rest.length > 0 && (
-          <details open={rest.some((value) => value.isChosen)}>
-            <summary>
-              {rest.length} more<span className="hidden"> in {TITLES[name]}</span>
-            </summary>
-            {boxes(rest)}
-          </details>
-        )}
-      </fieldset>
-    );
-  });
+  return FILTER_NAMES.map((name) => (
+    <Choices
+      key={name}
+      name={name}
+      title={TITLES[name]}
+      unit={["document", "documents"]}
+      values={choices(name, search.filters[name], facets[FILTERS[name]] ?? [])}
+    />
+  ));
 }

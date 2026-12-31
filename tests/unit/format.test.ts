@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { dateText, languageName, placeText, licenceName, sizeText, typeName } from "@/lib/format";
+import { dateText, languageName, licenceName, placeText, sizeText, typeName, valueText } from "@/lib/format";
 
 const nowhere = { page: null, row_start: null, row_end: null, block_start: null, block_end: null };
 
@@ -31,4 +31,14 @@ it("a licence reads as people write it, and an unknown one gives no permission",
   expect(licenceName("CC0-1.0")).toBe("CC0 1.0");
   expect(licenceName("all-rights-reserved")).toBe("All rights reserved");
   expect(licenceName("unknown")).toMatch(/^Not known/);
+});
+
+it.each([
+  ["808848", "808,848"],
+  ["12345678901234567890.123456", "12,345,678,901,234,567,890.123456"],
+  ["-1200.5", "−1,200.5"],
+  ["0.0001", "0.0001"],
+  ["100", "100"],
+])("groups the digits of %s and loses none", (value, expected) => {
+  expect(valueText(value)).toBe(expected);
 });

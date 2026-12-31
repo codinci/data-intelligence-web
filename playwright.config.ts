@@ -19,6 +19,7 @@ export default defineConfig({
         ENGINE_URL: services,
         CMS_URL: services,
         CMS_PUBLIC_URL: "http://cms.example.org",
+        PORTAL_PUBLIC_URL: "http://portal.example.org",
         HOSTNAME: "127.0.0.1",
       },
     },

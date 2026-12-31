@@ -3,9 +3,14 @@ import { PageLink } from "@/components/page-link";
 import { notFound } from "next/navigation";
 import { cache, type ReactNode } from "react";
 
+import { Figures } from "@/components/figures";
 import { Notice } from "@/components/notice";
 import { type CmsDocument, loadDocument } from "@/lib/cms";
-import { dateText, languageName, licenceName, sizeText, typeName } from "@/lib/format";
+import { findFigures } from "@/lib/engine";
+import { figuresHref, readFigureQuery } from "@/lib/figure-query";
+import { dateText, languageName, licenceName, numberText, sizeText, typeName } from "@/lib/format";
+
+const SHOWN_FIGURES = 20;
 
 interface Props {
   params: Promise<{ type: string; uuid: string }>;
@@ -58,7 +63,29 @@ export default async function DocumentPage({ params }: Props) {
         <Fact name="Version">{found.version}</Fact>
         <Fact name="Licence">{found.licence && licenceName(found.licence)}</Fact>
       </dl>
+      <KeyFigures uuid={uuid} />
     </article>
+  );
+}
+
+/** Those that are certain or checked. The CMS has said before that anyone may see the document. */
+async function KeyFigures({ uuid }: { uuid: string }) {
+  const query = { ...readFigureQuery({}), document: uuid.toLowerCase() };
+  const found = await findFigures(query, { offset: 0, limit: SHOWN_FIGURES });
+  return (
+    <section aria-labelledby="figures">
+      <h2 id="figures">Figures</h2>
+      {!found && <p className="facts">They cannot be loaded at the moment. Try again in a minute.</p>}
+      {found?.total === 0 && (
+        <p className="facts">None yet. Figures that still need a check are not shown.</p>
+      )}
+      {found && <Figures found={found} isOneDocument />}
+      {found && found.total > SHOWN_FIGURES && (
+        <p>
+          <PageLink href={figuresHref(query)}>All {numberText(found.total)} figures of this document</PageLink>
+        </p>
+      )}
+    </section>
   );
 }
 

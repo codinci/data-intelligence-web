@@ -11,6 +11,9 @@ test.describe("every view", () => {
     "no results": "/?q=nothing",
     "no answer": "/?q=down",
     document: REPORT,
+    figures: "/figures",
+    "no figures": "/figures?from=1998",
+    "figures that do not load": "/figures?from=1999",
     "document that does not load": REPORT.replace(/1$/, "3"),
     "not found": "/documents/dataset/7f1c0000-0000-4000-8000-000000000009",
   })) {
@@ -120,6 +123,67 @@ test("pages of results", async ({ page }) => {
   await expect(page.getByText(/^Page 9/)).toHaveCount(0);
   await page.getByRole("link", { name: "Go to the first page" }).click();
   await expect(page).toHaveURL("/?q=many");
+});
+
+test("figures lead to the page they stand on", async ({ page, request }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Figures" }).click();
+  const [numbers, height] = [page.getByRole("table").nth(0), page.getByRole("table").nth(1)];
+  await expect(numbers).toContainText("Number of trees");
+  const first = numbers.getByRole("row").nth(1);
+  await expect(first).toContainText("1,234,567.50 trees");
+  await expect(first).toContainText("<b>1,234,567.50</b>");
+  await expect(first).toContainText("read by machine");
+  await expect(first).toContainText("Another document says −3 trees: Made-up table, row 4");
+  await expect(numbers.getByRole("row").nth(2)).toContainText("checked by a person");
+  await expect(height.getByRole("row").nth(1)).toContainText("Kenya the document’s country");
+  await expect(height.getByRole("row").nth(2)).toContainText("Place not stated");
+  await expect(height).toContainText("Period not stated");
+
+  const source = await first.getByRole("link", { name: "Page 9" }).getAttribute("href");
+  const answer = await request.get(source!, { maxRedirects: 0 });
+  expect(answer.status()).toBe(307);
+  expect(answer.headers().location).toBe("http://cms.example.org/system/files/trees.pdf#page=9");
+  // A document that is not public leads to its own page, which says so.
+  const hidden = await request.get("/documents/dataset/7f1c0000-0000-4000-8000-000000000008/source?page=1");
+  expect(hidden.status()).toBe(404);
+
+  await first.getByRole("link", { name: "Made-up report on trees" }).click();
+  await expect(page).toHaveURL(REPORT);
+  await expect(page.getByRole("table").first()).toContainText("1,234,567.50 trees");
+});
+
+test("figures are filtered, and every page has an address", async ({ page }) => {
+  await page.goto("/figures");
+  await page.getByRole("checkbox", { name: /^Uganda/ }).check();
+  await page.getByRole("textbox", { name: "To" }).fill("2010");
+  await page.getByRole("textbox", { name: "From" }).fill("2020");
+  await page.getByRole("button", { name: "Apply filters" }).click();
+  await expect(page.getByRole("table")).toHaveCount(1);
+  await expect(page.getByRole("link", { name: "Remove From 2010" })).toBeVisible();
+  await page.getByRole("link", { name: "Remove Uganda" }).click();
+  await expect(page).toHaveURL("/figures?from=2010&to=2020");
+  await expect(page.getByRole("table")).toHaveCount(2);
+
+  await page.goto("/figures?to=2001");
+  await page.getByRole("link", { name: "Next" }).click();
+  await expect(page.getByText("Page 2 of 3")).toBeVisible();
+  await page.goto("/figures?to=2001&page=9");
+  await expect(page.getByText("There are fewer pages than that")).toBeVisible();
+});
+
+test("figures can be taken into a spreadsheet, which runs nothing", async ({ page, request }) => {
+  await page.goto("/figures?place=UG");
+  const address = await page.getByRole("link", { name: "Download as CSV" }).getAttribute("href");
+  const answer = await request.get(address!);
+  expect(answer.headers()["content-type"]).toBe("text/csv; charset=utf-8");
+  const lines = (await answer.text()).trim().split("\r\n");
+  expect(lines).toHaveLength(2);
+  expect(lines[1]).toContain("Trees,Number of trees,-3,trees,Uganda,UG,2022,");
+  expect(lines[1]).toContain(
+    "Made-up table,http://portal.example.org/documents/dataset/7f1c0000-0000-4000-8000-000000000002,,,4,'=1+1,person,",
+  );
+  expect((await request.get("/figures.csv?from=1999")).status()).toBe(503);
 });
 
 test("a document leads to its file and its source", async ({ page }) => {

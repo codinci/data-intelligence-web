@@ -32,18 +32,23 @@ export interface Search {
 
 export type Params = Record<string, string | string[] | undefined>;
 
-function all(value: string | string[] | undefined): string[] {
-  return value === undefined ? [] : Array.isArray(value) ? value : [value];
+/** All values of a name in the address, each once. */
+export function valuesOf(value: Params[string]): string[] {
+  return value === undefined ? [] : [...new Set([value].flat())];
+}
+
+export function readPage(value: Params[string], last: number): number {
+  const page = Number(valuesOf(value)[0]);
+  return Number.isInteger(page) ? Math.min(Math.max(page, 1), last) : 1;
 }
 
 /** Reads an address. Whatever is not understood is left out, so that no address is an error. */
 export function readSearch(params: Params): Search {
-  const words = all(params.q)[0] ?? "";
-  const page = Number(all(params.page)[0]);
+  const words = valuesOf(params.q)[0] ?? "";
   let isCut = false;
   const filters = Object.fromEntries(
     FILTER_NAMES.map((name) => {
-      const values = [...new Set(all(params[name]))].filter((value) =>
+      const values = valuesOf(params[name]).filter((value) =>
         name === "year" ? /^[1-9]\d{0,3}$/.test(value) : value !== "" && !value.includes("\0") && [...value].length <= 255,
       );
       isCut ||= values.length > MAX_VALUES;
@@ -54,8 +59,8 @@ export function readSearch(params: Params): Search {
     // One line, as the field in the form has it. By characters, as the engine counts them.
     q: [...words.replace(/[\0\r\n]/g, " ")].slice(0, MAX_WORDS).join("").trim(),
     filters,
-    sort: all(params.sort)[0] === "newest" ? "newest" : "relevance",
-    page: Number.isInteger(page) ? Math.min(Math.max(page, 1), LAST_PAGE) : 1,
+    sort: valuesOf(params.sort)[0] === "newest" ? "newest" : "relevance",
+    page: readPage(params.page, LAST_PAGE),
     isCut,
   };
 }

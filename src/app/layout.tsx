@@ -25,6 +25,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               Nuru<span>IQ</span>
             </PageLink>
             <p>What reports say, and where they say it</p>
+            <nav aria-label="Main">
+              <PageLink href="/">Documents</PageLink>
+              <PageLink href="/figures">Figures</PageLink>
+            </nav>
           </div>
         </header>
         <main id="main" tabIndex={-1} className="wide">

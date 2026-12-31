@@ -11,8 +11,10 @@ import {
   FILTER_NAMES,
   FILTERS,
   hasFilters,
+  LAST_PAGE,
   MAX_VALUES,
   MAX_WORDS,
+  PAGE_SIZE,
   type Params,
   readSearch,
   type Search,
@@ -98,7 +100,11 @@ function Answer({ search, found }: { search: Search; found: SearchResult }) {
           <Result key={hit.document_uuid} hit={hit} names={countries} />
         ))}
         {found.items.length === 0 && <Nothing search={search} total={found.total} />}
-        <Pages search={search} total={found.total} />
+        <Pages
+          page={search.page}
+          last={Math.min(Math.ceil(found.total / PAGE_SIZE), LAST_PAGE)}
+          href={(page) => searchHref(search, { page })}
+        />
       </section>
       <section className="filters" aria-labelledby="filters">
         <h2 id="filters" tabIndex={-1}>Filters</h2>
