@@ -98,6 +98,7 @@ const figures = [
     conflicts: [{ id: 12, document_uuid: uuid(2), value: "-3", unit: "trees", page: null, row: 4 }],
   }),
   figure(12, 2, { value: "-3", quote: "=1+1", page: null, row: 4, is_confirmed: true, place: "Uganda", place_code: "UG" }),
+  figure(16, 1, { value: "7", unit: "old trees", place: "Rwanda", place_code: "RW" }),
   figure(14, 1, { measure_key: "height", measure: "Height", value: "13", unit: "m", place: null }),
   figure(13, 1, { measure_key: "height", measure: "Height", value: "12", unit: "m", place: null, place_code: null, period: null }),
 ];
@@ -111,7 +112,7 @@ function findFigures({ document_uuid, measures = [], places = [], newest: isNewe
       (!places.length || places.includes(one.place_code)),
   );
   return {
-    total: to_year === 2001 ? 120 : measures.includes("test.trees.last") || places.includes("ML") ? 5001 : items.length,
+    total: to_year === 2001 ? 120 : measures.includes("test.trees.last") || places.includes("ML") || places.includes("RW") ? 5001 : items.length,
     items: offset > 100 ? [] : items.slice(0, limit),
     documents: {
       [uuid(1)]: { title: "Made-up report on trees", bundle: "research_report" },
@@ -124,6 +125,7 @@ function findFigures({ document_uuid, measures = [], places = [], newest: isNewe
     places: [
       { key: "KE", name: "Kenya", count: 1 },
       { key: "UG", name: "Uganda", count: 1 },
+      { key: "RW", name: "Rwanda", count: 1 },
     ],
   };
 }

@@ -187,7 +187,7 @@ test("the overview compares countries, and hides no contradiction", async ({ pag
   await expect(rows.nth(1)).toContainText("1,234,568");
   await expect(rows.nth(1)).toContainText("read by machine");
   await expect(rows.nth(2)).toContainText("900,000");
-  await expect(rows.nth(3)).toContainText("−3");
+  await expect(rows.nth(4)).toContainText("−3");
   await expect(rows.nth(2).getByRole("link", { name: "2022, row 5" })).toHaveAttribute(
     "href",
     "/documents/dataset/7f1c0000-0000-4000-8000-000000000002/source",
@@ -233,6 +233,11 @@ test("countries are compared on a map and over time", async ({ page }) => {
   // What was not loaded may still exist.
   await page.goto("/compare?measure=test.trees.number&country=UG&country=ML");
   await expect(page.getByRole("region", { name: "Mali" })).toContainText("Not all figures could be loaded");
+  await page.goto("/compare?measure=test.trees.number&country=UG&country=RW");
+  await expect(page.getByText("No public figure, or one in another unit")).toBeVisible();
+  const rwanda = page.getByRole("region", { name: "Rwanda" });
+  await expect(rwanda).toContainText("Nothing that was loaded fits in a chart.");
+  await expect(rwanda).toContainText("Some figures are in another unit");
   await page.goto("/compare?measure=test.trees.number&country=UG&country=TZ");
 
   await page.getByRole("combobox", { name: "Measure" }).selectOption({ label: "Trees: Height" });

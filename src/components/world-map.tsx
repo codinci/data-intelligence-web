@@ -60,7 +60,8 @@ export function WorldMap({
           )}
           <li>
             <Swatch className="land" />
-            {isCut ? "No figure loaded" : isOtherUnit ? "No public figure, or one in another unit" : "No public figure"}
+            {isCut ? "No figure loaded" : "No public figure"}
+            {isOtherUnit && ", or one in another unit"}
           </li>
         </ul>
         {small.length > 0 && <p>Not on the map: {small.map((row) => row.name).join(", ")}.</p>}
