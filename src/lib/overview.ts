@@ -62,7 +62,7 @@ export function rowsOf(measure: { key: string; unit: string }, { items, places }
 }
 
 /** The largest first, by every digit: a number would lose the last ones. */
-function descending(a: Figure, b: Figure): number {
+export function descending(a: Figure, b: Figure): number {
   const digits = Math.max(...[a, b].map((one) => one.value.split(".")[1]?.length ?? 0));
   const whole = ({ value }: Figure) => {
     const [before, after = ""] = value.split(".");
@@ -73,7 +73,7 @@ function descending(a: Figure, b: Figure): number {
 }
 
 /** Each value once, the largest first. Of the same one, that which a person checked. */
-function distinct(figures: Figure[]): Figure[] {
+export function distinct(figures: Figure[]): Figure[] {
   const values = new Map<string, Figure>();
   for (const one of figures) {
     // "500.0" is "500". Not as a number, which could not keep every digit.

@@ -16,6 +16,9 @@ test.describe("every view", () => {
     "figures that do not load": "/figures?from=1999",
     overview: "/overview",
     "overview that does not load": "/overview?domain=down",
+    comparison: "/compare?measure=test.trees.number&country=KE&country=UG&country=TZ",
+    "comparison without figures": "/compare?measure=test.trees.none",
+    "comparison that does not load": "/compare?measure=test.trees.down",
     "document that does not load": REPORT.replace(/1$/, "3"),
     "not found": "/documents/dataset/7f1c0000-0000-4000-8000-000000000009",
   })) {
@@ -184,7 +187,7 @@ test("the overview compares countries, and hides no contradiction", async ({ pag
   await expect(rows.nth(1)).toContainText("1,234,568");
   await expect(rows.nth(1)).toContainText("read by machine");
   await expect(rows.nth(2)).toContainText("900,000");
-  await expect(rows.nth(3)).toContainText("−3");
+  await expect(rows.nth(4)).toContainText("−3");
   await expect(rows.nth(2).getByRole("link", { name: "2022, row 5" })).toHaveAttribute(
     "href",
     "/documents/dataset/7f1c0000-0000-4000-8000-000000000002/source",
@@ -205,6 +208,43 @@ test("the overview compares countries, and hides no contradiction", async ({ pag
   await expect(page.getByText("No public figure")).toHaveCount(0);
   await page.goto("/overview?domain=down");
   await expect(page.getByRole("link", { name: "Try again" })).toHaveAttribute("href", "/overview?domain=down");
+});
+
+test("countries are compared on a map and over time", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Compare" }).click();
+  const map = page.getByRole("img", { name: "World map: Number of trees" });
+  await expect(map).toBeVisible();
+  await expect(map.locator("path", { hasText: "Uganda: −3 (2022)" })).toHaveClass("step-4");
+  // The map does not choose between two sources.
+  await expect(map.locator("path", { hasText: "Kenya: 1,234,568 (2022), 900,000 (2022)" })).not.toHaveClass(/step/);
+  await expect(page.getByRole("listitem").filter({ hasText: "Sources disagree" })).toBeVisible();
+
+  await page.getByRole("checkbox", { name: "Uganda" }).check();
+  await page.getByRole("button", { name: /^Compare the chosen/ }).click();
+  await expect(page).toHaveURL("/compare?measure=test.trees.number&country=UG");
+  await expect(page.getByRole("checkbox", { name: "Uganda" })).toBeChecked();
+  const point = page.getByRole("region", { name: "Uganda" }).getByRole("link", { name: /^2022/ });
+  await expect(point).toHaveAccessibleName("2022: −3 trees, Made-up table, row 4");
+  await expect(point).toHaveAttribute("href", "/documents/dataset/7f1c0000-0000-4000-8000-000000000002/source");
+
+  await page.goto("/compare?measure=test.trees.number&country=UG&country=TZ");
+  await expect(page.getByRole("region", { name: "Tanzania" })).toContainText("No public figure for a year.");
+  // What was not loaded may still exist.
+  await page.goto("/compare?measure=test.trees.number&country=UG&country=ML");
+  await expect(page.getByRole("region", { name: "Mali" })).toContainText("Not all figures could be loaded");
+  await page.goto("/compare?measure=test.trees.number&country=UG&country=RW");
+  await expect(page.getByText("No public figure, or one in another unit")).toBeVisible();
+  const rwanda = page.getByRole("region", { name: "Rwanda" });
+  await expect(rwanda).toContainText("Nothing that was loaded fits in a chart.");
+  await expect(rwanda).toContainText("Some figures are in another unit");
+  await page.goto("/compare?measure=test.trees.number&country=UG&country=TZ");
+
+  await page.getByRole("combobox", { name: "Measure" }).selectOption({ label: "Trees: Height" });
+  await page.getByRole("button", { name: "Show" }).click();
+  await expect(page).toHaveURL("/compare?measure=test.trees.height&country=UG");
+  await expect(page.getByRole("img", { name: "World map: Height" })).toBeVisible();
+  await expect(page.getByText("No public figure for a year")).toBeVisible();
 });
 
 test("figures can be taken into a spreadsheet, which runs nothing", async ({ page, request }) => {

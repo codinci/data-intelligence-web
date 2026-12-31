@@ -28,6 +28,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <nav aria-label="Main">
               <PageLink href="/">Documents</PageLink>
               <PageLink href="/overview">Overview</PageLink>
+              <PageLink href="/compare">Compare</PageLink>
               <PageLink href="/figures">Figures</PageLink>
             </nav>
           </div>

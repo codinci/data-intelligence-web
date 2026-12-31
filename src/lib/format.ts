@@ -1,3 +1,10 @@
+const countries = new Intl.DisplayNames("en", { type: "region", fallback: "code" });
+
+/** The name of a two-letter code, if the engine did not send one. */
+export function countryName(code: string): string {
+  return countries.of(code) ?? code;
+}
+
 const languages = new Intl.DisplayNames("en", { type: "language", fallback: "code" });
 
 export function languageName(code: string): string {

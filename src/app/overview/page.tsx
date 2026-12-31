@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 
-import { addressOf, sourceHref, whereText } from "@/components/figures";
+import { Bars } from "@/components/bars";
 import { Notice } from "@/components/notice";
 import { PageLink } from "@/components/page-link";
+import { comparisonHref } from "@/lib/compare";
 import { type DashboardMeasure, type FiguresResult, findNewest, loadDomains } from "@/lib/engine";
 import { figuresHref, readFigureQuery } from "@/lib/figure-query";
-import { numberText, shortText } from "@/lib/format";
-import { type Bar, type Row, rowsOf, SHOWN_COUNTRIES } from "@/lib/overview";
+import { numberText } from "@/lib/format";
+import { type Row, rowsOf, SHOWN_COUNTRIES } from "@/lib/overview";
 import { type Params, valuesOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Overview" };
@@ -106,25 +107,21 @@ function Panel({
   return (
     <section className="panel" aria-labelledby={measure.key}>
       <h2 id={measure.key}>{measure.indicator}</h2>
-      <table className="bars">
-        <caption>
-          {measure.measure}
-          {/* A unit of "1" means that there is none, as for an index. */}
-          {measure.unit !== "1" && `, ${measure.unit}`}
-        </caption>
-        <thead className="hidden">
-          <tr>
-            <th scope="col">Country</th>
-            <th scope="col">Value</th>
-            <th scope="col">Year and source</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.slice(0, SHOWN_COUNTRIES).map((row) => (
-            <CountryRows key={row.code} isCut={isCut} row={row} measure={measure} found={found} />
-          ))}
-        </tbody>
-      </table>
+      <Bars
+        title={measure.measure}
+        unit={measure.unit}
+        rows={rows.slice(0, SHOWN_COUNTRIES)}
+        found={found}
+        isCut={isCut}
+        country={(row) => (
+          <PageLink href={figuresHref(readFigureQuery({ measure: measure.key, place: row.code }))}>{row.name}</PageLink>
+        )}
+      />
+      <p>
+        <PageLink href={comparisonHref(measure.key)}>
+          Map and comparison<span className="hidden">: {measure.measure}</span>
+        </PageLink>
+      </p>
       <p>
         <PageLink href={allOf(measure)}>
           {rows.length > SHOWN_COUNTRIES
@@ -134,66 +131,5 @@ function Panel({
         </PageLink>
       </p>
     </section>
-  );
-}
-
-function CountryRows({
-  row,
-  measure,
-  found,
-  isCut,
-}: {
-  row: Row;
-  measure: DashboardMeasure;
-  found: FiguresResult;
-  isCut: boolean;
-}) {
-  const here = figuresHref(readFigureQuery({ measure: measure.key, place: row.code }));
-  return row.bars.map((bar, index) => (
-    <tr key={bar.figure.id} className={index === 0 ? "first" : undefined}>
-      {index === 0 && (
-        <th scope="row" rowSpan={row.bars.length}>
-          <PageLink href={here}>{row.name}</PageLink>
-          {row.isDisputed && <span className="warning">Sources disagree</span>}
-          {row.more > 0 && <span className="warning">{isCut ? "More values" : `${row.more} more values`}</span>}
-        </th>
-      )}
-      <td>
-        <Value bar={bar} unit={measure.unit} />
-      </td>
-      <td>
-        <Source bar={bar} found={found} />
-      </td>
-    </tr>
-  ));
-}
-
-function Value({ bar: { figure, start, length }, unit }: { bar: Bar; unit: string }) {
-  return (
-    <>
-      <span>
-        {shortText(figure.value)}
-        {figure.unit !== unit && ` ${figure.unit}`}
-      </span>
-      {/* The number above it says the same. */}
-      <svg aria-hidden="true" width="100%" height="8">
-        {length !== null && <rect x={`${start}%`} width={`${length}%`} height="8" rx="2" />}
-      </svg>
-    </>
-  );
-}
-
-function Source({ bar: { figure }, found: { documents } }: { bar: Bar; found: FiguresResult }) {
-  const address = addressOf(figure.document_uuid, documents);
-  if (!address) return null;
-  const place = whereText(figure).toLowerCase();
-  return (
-    <>
-      <a href={sourceHref(address, figure.page)} title={documents[figure.document_uuid]!.title}>
-        {figure.period}
-        {place && `, ${place}`}
-      </a>
-      {!figure.is_confirmed && <span className="soft aside">read by machine</span>}
-    </>
   );
 }

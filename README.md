@@ -2,7 +2,7 @@
 
 The public portal: search in all public documents, with the passage and its page, a page for each document, and the figures that they state, each with its source. Next.js 16, React 19 and TypeScript, without other libraries.
 
-**Today:** catalogue, search with filters, document page, figures with filters and export, overview of a domain. Map, comparison and signing in come later in M4.
+**Today:** catalogue, search with filters, document page, figures with filters and export, overview of a domain, map and comparison over time. Signing in comes later in M4.
 
 Start it through `data-intelligence-infrastructure`; it is then at <http://localhost:8091>. The variables are in [.env.example](.env.example).
 
@@ -21,6 +21,8 @@ Start it through `data-intelligence-infrastructure`; it is then at <http://local
 | `src/lib/query.ts` | The address of a search, and what it asks the engine |
 | `src/lib/figure-query.ts` | The same for a list of figures |
 | `src/lib/overview.ts` | The rows and bars of the overview. The domain pack in the engine says which measures it has |
+| `src/lib/compare.ts` | The steps of the map, and the points and axes of the charts |
+| `src/lib/world.json` | Outlines of the countries, made by `scripts/world.py` from [Natural Earth](https://www.naturalearthdata.com) (public domain) |
 | `src/lib/csv.ts` | The exported table. A text that looks like a formula does not become one |
 | `src/lib/engine.ts`, `signing.ts`, `cms.ts` | The two sources; on the server only |
 | `src/proxy.ts` | Content Security Policy |
