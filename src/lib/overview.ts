@@ -62,7 +62,7 @@ export function rowsOf(measure: { key: string; unit: string }, { items, places }
 }
 
 /** The largest first, by every digit: a number would lose the last ones. */
-function descending(a: Figure, b: Figure): number {
+export function descending(a: Figure, b: Figure): number {
   const digits = Math.max(...[a, b].map((one) => one.value.split(".")[1]?.length ?? 0));
   const whole = ({ value }: Figure) => {
     const [before, after = ""] = value.split(".");

@@ -111,7 +111,7 @@ function findFigures({ document_uuid, measures = [], places = [], newest: isNewe
       (!places.length || places.includes(one.place_code)),
   );
   return {
-    total: to_year === 2001 ? 120 : measures.includes("test.trees.last") ? 5001 : items.length,
+    total: to_year === 2001 ? 120 : measures.includes("test.trees.last") || places.includes("ML") ? 5001 : items.length,
     items: offset > 100 ? [] : items.slice(0, limit),
     documents: {
       [uuid(1)]: { title: "Made-up report on trees", bundle: "research_report" },

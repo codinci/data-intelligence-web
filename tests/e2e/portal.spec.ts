@@ -230,6 +230,10 @@ test("countries are compared on a map and over time", async ({ page }) => {
 
   await page.goto("/compare?measure=test.trees.number&country=UG&country=TZ");
   await expect(page.getByRole("region", { name: "Tanzania" })).toContainText("No public figure for a year.");
+  // What was not loaded may still exist.
+  await page.goto("/compare?measure=test.trees.number&country=UG&country=ML");
+  await expect(page.getByRole("region", { name: "Mali" })).toContainText("Not all figures could be loaded");
+  await page.goto("/compare?measure=test.trees.number&country=UG&country=TZ");
 
   await page.getByRole("combobox", { name: "Measure" }).selectOption({ label: "Trees: Height" });
   await page.getByRole("button", { name: "Show" }).click();

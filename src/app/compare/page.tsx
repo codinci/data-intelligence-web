@@ -5,7 +5,7 @@ import { Notice } from "@/components/notice";
 import { OverTime } from "@/components/over-time";
 import { PageLink } from "@/components/page-link";
 import { WorldMap } from "@/components/world-map";
-import { chartOf, type Comparison, comparisonHref, MAX_COUNTRIES, readComparison, stepsOf } from "@/lib/compare";
+import { chartOf, type Comparison, comparisonHref, MAX_COUNTRIES, readComparison } from "@/lib/compare";
 import { findFigures, findNewest, type FiguresResult, loadDomains } from "@/lib/engine";
 import { figuresHref, MAX_EXPORT, readFigureQuery } from "@/lib/figure-query";
 import { countryName } from "@/lib/format";
@@ -95,7 +95,6 @@ function Answer({
   const title = newest.items[0]!.measure;
   const known = new Map(rows.map((row) => [row.code, row.name]));
   const names = new Map(query.countries.map((code) => [code, known.get(code) ?? countryName(code)]));
-  const chart = history && chartOf(history.items, query.countries, unit);
   return (
     <>
       {isCut && <p className="warning">Not all figures could be loaded. Some countries are missing.</p>}
@@ -110,18 +109,19 @@ function Answer({
             <p className="warning">You chose more than {MAX_COUNTRIES} countries. Only the first {MAX_COUNTRIES} are shown.</p>
           )}
           {history.total > history.items.length && <p className="warning">Not all figures could be loaded.</p>}
-          {chart ? (
-            <OverTime chart={chart} names={names} measure={measure} unit={unit} found={history} />
-          ) : (
-            <Notice title="No public figure for a year">
-              <p>What there is stands in the {others}.</p>
-            </Notice>
-          )}
+          <OverTime
+            chart={chartOf(history.items, query.countries, unit)}
+            names={names}
+            measure={measure}
+            unit={unit}
+            found={history}
+            isCut={history.total > history.items.length}
+          />
         </section>
       )}
       <section aria-labelledby="newest">
         <h2 id="newest">Newest figures</h2>
-        <WorldMap title={title} rows={rows} steps={stepsOf(rows)} />
+        <WorldMap title={title} unit={unit} rows={rows} isCut={isCut} />
         <Bars
           title={title}
           unit={unit}

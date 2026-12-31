@@ -12,12 +12,15 @@ export function OverTime({
   measure,
   unit,
   found,
+  isCut,
 }: {
   chart: Chart;
   names: Map<string, string>;
   measure: string;
   unit: string;
   found: FiguresResult;
+  /** Not all figures were loaded, so nothing can be called missing. */
+  isCut: boolean;
 }) {
   return (
     <div className="charts">
@@ -27,13 +30,10 @@ export function OverTime({
           {line.points.length > 0 ? (
             <Plot line={line} chart={chart} unit={unit} found={found} />
           ) : (
-            <p className="soft">No public figure for a year.</p>
+            <p className="soft">{emptyText(line, isCut)}</p>
           )}
-          {line.long > 0 && (
-            <p className="soft">
-              {line.long === 1 ? "One figure is" : `${line.long} figures are`} for more than a year, and not in the chart.
-            </p>
-          )}
+          {line.long > 0 && <p className="soft">{countText(line.long, isCut)} for more than a year, and not in the chart.</p>}
+          {line.other > 0 && <p className="soft">{countText(line.other, isCut)} in another unit, and not in the chart.</p>}
           <p>
             <PageLink href={figuresHref(readFigureQuery({ measure, place: line.code }))}>
               All figures<span className="hidden"> for {names.get(line.code) ?? line.code}</span>
@@ -43,6 +43,16 @@ export function OverTime({
       ))}
     </div>
   );
+}
+
+function emptyText({ long, other }: Line, isCut: boolean): string {
+  if (isCut) return "Not all figures could be loaded, and none for a year was among them.";
+  return long + other > 0 ? "Nothing that a chart can show." : "No public figure for a year.";
+}
+
+function countText(count: number, isCut: boolean): string {
+  if (isCut) return "Some figures are";
+  return count === 1 ? "One figure is" : `${count} figures are`;
 }
 
 function Plot({ line, chart, unit, found }: { line: Line; chart: Chart; unit: string; found: FiguresResult }) {
