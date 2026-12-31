@@ -516,6 +516,108 @@ table.figures {
   border-radius: 6px;
 }
 
+/* Overview */
+
+.domains {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.domains [aria-current] {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+  gap: 1.25rem;
+  align-items: start;
+  margin-top: 1rem;
+}
+
+.panel {
+  padding: 1.1rem 1.25rem;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.panel h2 {
+  font-size: 1.15rem;
+}
+
+.bars {
+  width: 100%;
+  margin-block: 0 0.75rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.bars caption {
+  padding-block: 0.1rem 0.6rem;
+  color: var(--soft);
+  text-align: left;
+}
+
+.bars :is(th, td) {
+  padding: 0.35rem 0 0.35rem 0.9rem;
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+}
+
+.bars th {
+  width: 30%;
+  padding-left: 0;
+  overflow-wrap: anywhere;
+}
+
+.bars td:last-child {
+  width: 26%;
+  font-size: 0.9rem;
+}
+
+.bars .first > * {
+  border-top: 1px solid var(--line);
+}
+
+.bars .warning {
+  display: block;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.bars svg {
+  display: block;
+  margin-block: 0.15rem 0.25rem;
+}
+
+.bars rect {
+  fill: var(--accent);
+}
+
+.bars td > span:first-child:not(.aside) {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.empty {
+  margin-top: 1.75rem;
+}
+
+.empty h2 {
+  font-size: 1.05rem;
+}
+
+.empty ul {
+  margin: 0.4rem 0 0;
+  padding-left: 1.1rem;
+}
+
 /* Document */
 
 .document {

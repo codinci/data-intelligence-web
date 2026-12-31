@@ -35,6 +35,11 @@ export function valueText(value: string): string {
   return `${value.startsWith("-") ? "−" : ""}${grouped}${fraction ? `.${fraction}` : ""}`;
 }
 
+/** The same without the fraction of a large number, for a glance. The list of figures has every digit. */
+export function shortText(value: string): string {
+  return Math.abs(Number(value)) < 1000 ? valueText(value) : valueText(Math.round(Number(value)).toFixed(0));
+}
+
 export function sizeText(bytes: number): string {
   return bytes < 1_000_000
     ? `${numberText(Math.max(1, Math.round(bytes / 1000)))} kB`
