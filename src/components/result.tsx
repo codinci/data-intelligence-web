@@ -44,7 +44,8 @@ function Slip({ passage }: { passage: Passage }) {
         {placeText(passage)}
         {heading && <span>{heading}</span>}
       </p>
-      <p className="quote">
+      {/* Where a line ends on a page says nothing. In a table, it is the end of a row. */}
+      <p className={passage.row_start === null ? "quote" : "quote rows"}>
         {passage.text.map((part, index) =>
           part.is_match ? <mark key={index}>{part.text}</mark> : <span key={index}>{part.text}</span>,
         )}
