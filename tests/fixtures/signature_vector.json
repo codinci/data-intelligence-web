@@ -1,0 +1,10 @@
+{
+  "secret": "test-secret-0123456789abcdef0123",
+  "method": "POST",
+  "path": "/v1/documents",
+  "key_id": "k1",
+  "timestamp": "1767225600",
+  "nonce": "000102030405060708090a0b0c0d0e0f",
+  "content_sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+  "signature": "d7b77be54f0375dc2cba5207c47aafc850779209f8e6e6462e2e0711be1bf904"
+}
