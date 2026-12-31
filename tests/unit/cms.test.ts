@@ -74,3 +74,14 @@ it("does not ask the CMS for anything else than a document", async () => {
   }
   expect(fetch).not.toHaveBeenCalled();
 });
+
+it.each(["//other.example/a.pdf", "/\\other.example/a.pdf", "https://other.example/a.pdf", "//"])(
+  "does not lead to a file elsewhere: %s",
+  (url) => {
+    const found = read({
+      data: { type: "node--dataset", id: uuid, relationships: { field_document: { data: { type: "file--file", id: "f" } } } },
+      included: [{ type: "file--file", id: "f", attributes: { filename: "a.pdf", uri: { url } } }],
+    });
+    expect(found.file).toBeNull();
+  },
+);

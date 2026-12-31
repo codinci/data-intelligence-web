@@ -28,6 +28,13 @@ export function numberText(value: number): string {
   return value.toLocaleString("en");
 }
 
+/** A figure as the engine sends it. Never a number, which could not keep every digit. */
+export function valueText(value: string): string {
+  const [whole = "", fraction] = value.replace("-", "").split(".");
+  const grouped = whole.replace(/\B(?=(\d{3})+$)/g, ",");
+  return `${value.startsWith("-") ? "−" : ""}${grouped}${fraction ? `.${fraction}` : ""}`;
+}
+
 export function sizeText(bytes: number): string {
   return bytes < 1_000_000
     ? `${numberText(Math.max(1, Math.round(bytes / 1000)))} kB`

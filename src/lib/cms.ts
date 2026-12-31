@@ -91,7 +91,7 @@ export function read(body: { data: Resource; included?: Resource[] }): CmsDocume
   const names = (field: string) =>
     related(field).flatMap((one) => text(one.attributes?.name) ?? text(one.attributes?.title) ?? []);
   const file = related("field_document")[0]?.attributes;
-  const path = text((file?.uri as { url?: unknown } | undefined)?.url);
+  const url = fileAddress(text((file?.uri as { url?: unknown } | undefined)?.url));
   return {
     title: text(attributes.title) ?? "",
     summary: text(attributes.field_summary),
@@ -108,10 +108,10 @@ export function read(body: { data: Resource; included?: Resource[] }): CmsDocume
     indicators: names("field_indicators"),
     topics: names("field_research_topics"),
     file:
-      file && path?.startsWith("/")
+      file && url
         ? {
             name: text(file.filename) ?? "document",
-            url: new URL(path, config.cmsPublicUrl).href,
+            url,
             bytes: typeof file.filesize === "number" ? file.filesize : null,
           }
         : null,
@@ -124,6 +124,15 @@ function text(value: unknown): string | null {
     return text(value.value);
   }
   return typeof value === "string" && value.trim() !== "" ? value : null;
+}
+
+/** The address of a file of the CMS. "//other.example/a.pdf" is a path too, but leads elsewhere. */
+function fileAddress(path: string | null): string | null {
+  if (!path?.startsWith("/") || !URL.canParse(path, config.cmsPublicUrl)) {
+    return null;
+  }
+  const url = new URL(path, config.cmsPublicUrl);
+  return url.origin === new URL(config.cmsPublicUrl).origin ? url.href : null;
 }
 
 /** An address that is safe as a link: "javascript:" would run in our page. */

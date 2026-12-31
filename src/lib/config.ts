@@ -25,4 +25,7 @@ export const config = {
   get cmsPublicUrl() {
     return required("CMS_PUBLIC_URL");
   },
+  get portalPublicUrl() {
+    return required("PORTAL_PUBLIC_URL");
+  },
 };
