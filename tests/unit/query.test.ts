@@ -19,7 +19,7 @@ describe("reading an address", () => {
     const search = readSearch({
       q: "🌳".repeat(300),
       year: ["2023", "20x", "0", "-1", "20233"],
-      country: ["", "KE", "KE", "x".repeat(256)],
+      country: ["", "KE", "KE", "\0", "x".repeat(256)],
       type: Array.from({ length: 60 }, (_, i) => `t${i}`),
       sort: "worst",
       page: "1e9",
@@ -28,6 +28,8 @@ describe("reading an address", () => {
     expect(search.filters.year).toEqual(["2023"]);
     expect(search.filters.country).toEqual(["KE"]);
     expect(search.filters.type).toHaveLength(50);
+    expect(search.isCut).toBe(true);
+    expect(readSearch({ q: "a\0b" })).toMatchObject({ q: "a b", isCut: false });
     expect(search.sort).toBe("relevance");
     expect(search.page).toBe(LAST_PAGE);
     expect(toEngine(search).offset).toBeLessThanOrEqual(9_900);

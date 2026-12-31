@@ -11,6 +11,7 @@ import {
   FILTER_NAMES,
   FILTERS,
   hasFilters,
+  MAX_VALUES,
   MAX_WORDS,
   type Params,
   readSearch,
@@ -87,6 +88,11 @@ function Answer({ search, found }: { search: Search; found: SearchResult }) {
         <p className="narrow">
           <a href="#filters">Go to the filters</a>
         </p>
+        {search.isCut && (
+          <p className="warning">
+            You chose more than {MAX_VALUES} values of one filter. Only the first {MAX_VALUES} were used.
+          </p>
+        )}
         <Chosen search={search} found={found} />
         {found.items.map((hit) => (
           <Result key={hit.document_uuid} hit={hit} names={countries} />

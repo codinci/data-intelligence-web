@@ -18,7 +18,8 @@ export function typeName(key: string): string {
 /** "2023-06-01" as "1 June 2023", in every time zone. */
 export function dateText(date: string): string {
   const day = new Date(`${date}T00:00:00Z`);
-  return Number.isNaN(day.getTime())
+  // 30 February would become a day in March.
+  return Number.isNaN(day.getTime()) || !day.toISOString().startsWith(date)
     ? date
     : day.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 }

@@ -101,6 +101,14 @@ test("what is uncertain is said", async ({ page }) => {
   await expect(results(page).first()).not.toContainText("not checked yet");
 });
 
+test("choices that the engine did not count or take are not given a number or dropped in silence", async ({ page }) => {
+  await page.goto("/?country=XX");
+  await expect(page.getByRole("checkbox", { name: "XX", exact: true })).toBeChecked();
+  const years = Array.from({ length: 51 }, (_, i) => `year=${1970 + i}`).join("&");
+  await page.goto(`/?${years}`);
+  await expect(page.getByText("Only the first 50 were used")).toBeVisible();
+});
+
 test("pages of results", async ({ page }) => {
   await page.goto("/?q=many&sort=newest");
   await page.getByRole("link", { name: "Next" }).click();
@@ -109,6 +117,7 @@ test("pages of results", async ({ page }) => {
   await expect(page.getByText("Page 3 of 3")).toBeVisible();
   await expect(page.getByRole("link", { name: "Next" })).toHaveCount(0);
   await page.goto("/?q=many&page=9");
+  await expect(page.getByText(/^Page 9/)).toHaveCount(0);
   await page.getByRole("link", { name: "Go to the first page" }).click();
   await expect(page).toHaveURL("/?q=many");
 });

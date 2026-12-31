@@ -4,7 +4,7 @@ export const PAGE_SIZE = 20;
 export const MAX_WORDS = 200;
 /** The engine answers no further than this. */
 export const LAST_PAGE = Math.floor(9_900 / PAGE_SIZE) + 1;
-const MAX_VALUES = 50;
+export const MAX_VALUES = 50;
 
 /** The filters by their name in the address and at the engine, in the order of the page. */
 export const FILTERS = {
@@ -26,6 +26,8 @@ export interface Search {
   filters: Record<FilterName, string[]>;
   sort: Sort;
   page: number;
+  /** The address chose more values of a filter than the engine takes. */
+  isCut: boolean;
 }
 
 export type Params = Record<string, string | string[] | undefined>;
@@ -38,20 +40,23 @@ function all(value: string | string[] | undefined): string[] {
 export function readSearch(params: Params): Search {
   const words = all(params.q)[0] ?? "";
   const page = Number(all(params.page)[0]);
+  let isCut = false;
   const filters = Object.fromEntries(
     FILTER_NAMES.map((name) => {
       const values = [...new Set(all(params[name]))].filter((value) =>
-        name === "year" ? /^[1-9]\d{0,3}$/.test(value) : value !== "" && [...value].length <= 255,
+        name === "year" ? /^[1-9]\d{0,3}$/.test(value) : value !== "" && !value.includes("\0") && [...value].length <= 255,
       );
+      isCut ||= values.length > MAX_VALUES;
       return [name, values.slice(0, MAX_VALUES)];
     }),
   ) as Search["filters"];
   return {
     // By characters, as the engine counts them.
-    q: [...words].slice(0, MAX_WORDS).join("").trim(),
+    q: [...words.replaceAll("\0", " ")].slice(0, MAX_WORDS).join("").trim(),
     filters,
     sort: all(params.sort)[0] === "newest" ? "newest" : "relevance",
     page: Number.isInteger(page) ? Math.min(Math.max(page, 1), LAST_PAGE) : 1,
+    isCut,
   };
 }
 

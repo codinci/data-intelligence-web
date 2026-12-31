@@ -18,6 +18,7 @@ it("writes names, dates and sizes", () => {
   expect(typeName("research_report")).toBe("Research report");
   expect(dateText("2023-06-01")).toBe("1 June 2023");
   expect(dateText("soon")).toBe("soon");
+  expect(dateText("2025-02-29")).toBe("2025-02-29");
   expect(languageName("sw")).toBe("Swahili");
   expect(languageName("und")).toBe("Unknown language");
   expect(languageName("not a code")).toBe("not a code");
