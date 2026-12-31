@@ -197,6 +197,14 @@ test("the overview compares countries, and hides no contradiction", async ({ pag
   await page.getByRole("link", { name: "Heights" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Heights");
   await expect(page.getByRole("link", { name: "Without an overview" })).toHaveCount(0);
+
+  // What was not loaded may still exist.
+  await page.goto("/overview?domain=large");
+  await expect(page.getByText("There are 5,001 of these figures")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No figure loaded" })).toBeVisible();
+  await expect(page.getByText("No public figure")).toHaveCount(0);
+  await page.goto("/overview?domain=down");
+  await expect(page.getByRole("link", { name: "Try again" })).toHaveAttribute("href", "/overview?domain=down");
 });
 
 test("figures can be taken into a spreadsheet, which runs nothing", async ({ page, request }) => {

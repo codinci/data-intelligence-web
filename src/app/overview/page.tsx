@@ -26,8 +26,10 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
     );
   }
   const found = await findNewest(domain.dashboard.map((one) => one.key));
-  if (!found) return <Unavailable />;
+  if (!found) return <Unavailable domain={domain.key} />;
   const panels = domain.dashboard.map((measure) => ({ measure, rows: rowsOf(measure, found) }));
+  // Then nothing is known about what is missing.
+  const isCut = found.total > found.items.length;
   const empty = panels.filter((one) => one.rows.length === 0);
   return (
     <>
@@ -49,7 +51,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
           ))}
         </nav>
       )}
-      {found.total > found.items.length && (
+      {isCut && (
         <p className="warning">
           There are {numberText(found.total)} of these figures, and only {numberText(found.items.length)} were
           loaded. Some countries are missing.
@@ -59,12 +61,12 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
         {panels
           .filter((one) => one.rows.length > 0)
           .map((one) => (
-            <Panel key={one.measure.key} {...one} found={found} />
+            <Panel key={one.measure.key} {...one} found={found} isCut={isCut} />
           ))}
       </div>
       {empty.length > 0 && (
         <section className="empty">
-          <h2>No public figure for a whole country yet</h2>
+          <h2>{isCut ? "No figure loaded" : "No public figure for a whole country yet"}</h2>
           <ul>
             {empty.map(({ measure }) => (
               <li key={measure.key}>
@@ -78,11 +80,11 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   );
 }
 
-function Unavailable() {
+function Unavailable({ domain }: { domain?: string }) {
   return (
     <Notice title="The overview cannot be loaded at the moment" isPage>
       <p>
-        <PageLink href="/overview">Try again</PageLink> in a minute.
+        <PageLink href={domain ? `/overview?domain=${domain}` : "/overview"}>Try again</PageLink> in a minute.
       </p>
     </Notice>
   );
@@ -90,7 +92,17 @@ function Unavailable() {
 
 const allOf = (measure: DashboardMeasure) => figuresHref(readFigureQuery({ measure: measure.key }));
 
-function Panel({ measure, rows, found }: { measure: DashboardMeasure; rows: Row[]; found: FiguresResult }) {
+function Panel({
+  measure,
+  rows,
+  found,
+  isCut,
+}: {
+  measure: DashboardMeasure;
+  rows: Row[];
+  found: FiguresResult;
+  isCut: boolean;
+}) {
   return (
     <section className="panel" aria-labelledby={measure.key}>
       <h2 id={measure.key}>{measure.indicator}</h2>
@@ -115,7 +127,9 @@ function Panel({ measure, rows, found }: { measure: DashboardMeasure; rows: Row[
       </table>
       <p>
         <PageLink href={allOf(measure)}>
-          {rows.length > SHOWN_COUNTRIES ? `All ${rows.length} countries, other places and years` : "Other places and years"}
+          {rows.length > SHOWN_COUNTRIES
+            ? `All ${isCut ? "" : `${rows.length} `}countries, other places and years`
+            : "Other places and years"}
           <span className="hidden">: {measure.measure}</span>
         </PageLink>
       </p>

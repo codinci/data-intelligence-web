@@ -37,7 +37,11 @@ export function valueText(value: string): string {
 
 /** The same without the fraction of a large number, for a glance. The list of figures has every digit. */
 export function shortText(value: string): string {
-  return Math.abs(Number(value)) < 1000 ? valueText(value) : valueText(Math.round(Number(value)).toFixed(0));
+  const [whole = "", fraction = ""] = value.replace("-", "").split(".");
+  if (whole.length < 4) return valueText(value);
+  // Not as a number, which could not keep every digit.
+  const rounded = BigInt(whole) + (fraction >= "5" ? 1n : 0n);
+  return valueText(`${value.startsWith("-") ? "-" : ""}${rounded}`);
 }
 
 export function sizeText(bytes: number): string {

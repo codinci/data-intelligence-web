@@ -66,7 +66,9 @@ const size = (row: Row) => Math.max(...row.bars.map((one) => Number(one.figure.v
 function distinct(figures: Figure[]): Figure[] {
   const values = new Map<string, Figure>();
   for (const one of figures) {
-    const key = `${Number(one.value)} ${one.unit}`;
+    // "500.0" is "500". Not as a number, which could not keep every digit.
+    const value = one.value.includes(".") ? one.value.replace(/\.?0+$/, "") : one.value;
+    const key = `${value} ${one.unit}`;
     if (!values.has(key) || (one.is_confirmed && !values.get(key)!.is_confirmed)) values.set(key, one);
   }
   return [...values.values()].sort((a, b) => Number(b.value) - Number(a.value));

@@ -111,7 +111,7 @@ function findFigures({ document_uuid, measures = [], places = [], newest: isNewe
       (!places.length || places.includes(one.place_code)),
   );
   return {
-    total: to_year === 2001 ? 120 : items.length,
+    total: to_year === 2001 ? 120 : measures.includes("test.trees.last") ? 5001 : items.length,
     items: offset > 100 ? [] : items.slice(0, limit),
     documents: {
       [uuid(1)]: { title: "Made-up report on trees", bundle: "research_report" },
@@ -141,6 +141,14 @@ const domains = [
     key: "other",
     name: "Heights",
     dashboard: [{ key: "test.trees.height", indicator: "Trees", measure: "Height", unit: "m" }],
+  },
+  {
+    key: "large",
+    name: "More than one answer holds",
+    dashboard: [
+      { key: "test.trees.height", indicator: "Trees", measure: "Height", unit: "m" },
+      { key: "test.trees.last", indicator: "Trees", measure: "Last", unit: "m" },
+    ],
   },
   { key: "none", name: "Without an overview", dashboard: [] },
   { key: "down", name: "Does not load", dashboard: [{ key: "test.trees.down", indicator: "x", measure: "x", unit: "x" }] },
