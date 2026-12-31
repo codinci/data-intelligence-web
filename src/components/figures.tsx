@@ -102,15 +102,15 @@ function Other({ other, figure, documents }: { other: Conflict; figure: Figure; 
   );
 }
 
-function addressOf(uuid: string, documents: Documents): string | null {
+export function addressOf(uuid: string, documents: Documents): string | null {
   const document = documents[uuid];
   return document ? `/documents/${document.bundle}/${uuid}` : null;
 }
 
-function sourceHref(address: string, page: number | null): string {
+export function sourceHref(address: string, page: number | null): string {
   return `${address}/source${page === null ? "" : `?page=${page}`}`;
 }
 
-function whereText({ page, block, row }: { page: number | null; block: number | null; row: number | null }): string {
+export function whereText({ page, block, row }: { page: number | null; block: number | null; row: number | null }): string {
   return placeText({ page, row_start: row, row_end: row, block_start: block, block_end: block });
 }

@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { dateText, languageName, licenceName, placeText, sizeText, typeName, valueText } from "@/lib/format";
+import { dateText, languageName, licenceName, placeText, shortText, sizeText, typeName, valueText } from "@/lib/format";
 
 const nowhere = { page: null, row_start: null, row_end: null, block_start: null, block_end: null };
 
@@ -41,4 +41,17 @@ it.each([
   ["100", "100"],
 ])("groups the digits of %s and loses none", (value, expected) => {
   expect(valueText(value)).toBe(expected);
+});
+
+it("leaves out the fraction of a large number only", () => {
+  const values = ["265260817.976", "-1234.5", "1999.49", "9999.5", "999.75", "11.6", "9007199254740993.1"];
+  expect(values.map(shortText)).toEqual([
+    "265,260,818",
+    "−1,235",
+    "1,999",
+    "10,000",
+    "999.75",
+    "11.6",
+    "9,007,199,254,740,993",
+  ]);
 });

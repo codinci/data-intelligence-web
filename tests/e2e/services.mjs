@@ -2,7 +2,7 @@
  * Stands for the engine and the CMS in the browser tests. Everything here is made up.
  *
  * It checks the signature as the engine does, and can be told to fail: a search for "down",
- * figures from 1999 and the document whose UUID ends in 3 get no answer.
+ * figures from 1999, the domain "down" and the document whose UUID ends in 3 get no answer.
  */
 import { createHash, createHmac } from "node:crypto";
 import { createServer } from "node:http";
@@ -102,16 +102,16 @@ const figures = [
   figure(13, 1, { measure_key: "height", measure: "Height", value: "12", unit: "m", place: null, place_code: null, period: null }),
 ];
 
-function findFigures({ document_uuid, measures, places, from_year, to_year, offset, limit }) {
+function findFigures({ document_uuid, measures = [], places = [], newest: isNewest, from_year, to_year, offset, limit }) {
   if (from_year === 1998) return { total: 0, items: [], documents: {}, measures: [], places: [] };
-  const items = figures.filter(
+  const items = (isNewest ? newest : figures).filter(
     (one) =>
       (!document_uuid || one.document_uuid === document_uuid) &&
       (!measures.length || measures.includes(`${one.indicator_key}.${one.measure_key}`)) &&
       (!places.length || places.includes(one.place_code)),
   );
   return {
-    total: to_year === 2001 ? 120 : items.length,
+    total: to_year === 2001 ? 120 : measures.includes("test.trees.last") ? 5001 : items.length,
     items: offset > 100 ? [] : items.slice(0, limit),
     documents: {
       [uuid(1)]: { title: "Made-up report on trees", bundle: "research_report" },
@@ -127,6 +127,34 @@ function findFigures({ document_uuid, measures, places, from_year, to_year, offs
     ],
   };
 }
+
+const domains = [
+  {
+    key: "test",
+    name: "Trees and shrubs",
+    dashboard: [
+      { key: "test.trees.number", indicator: "Trees", measure: "Number of trees", unit: "trees" },
+      { key: "test.shrubs.number", indicator: "Shrubs", measure: "Number of shrubs", unit: "shrubs" },
+    ],
+  },
+  {
+    key: "other",
+    name: "Heights",
+    dashboard: [{ key: "test.trees.height", indicator: "Trees", measure: "Height", unit: "m" }],
+  },
+  {
+    key: "large",
+    name: "More than one answer holds",
+    dashboard: [
+      { key: "test.trees.height", indicator: "Trees", measure: "Height", unit: "m" },
+      { key: "test.trees.last", indicator: "Trees", measure: "Last", unit: "m" },
+    ],
+  },
+  { key: "none", name: "Without an overview", dashboard: [] },
+  { key: "down", name: "Does not load", dashboard: [{ key: "test.trees.down", indicator: "x", measure: "x", unit: "x" }] },
+];
+/** For the overview, Kenya has two values that disagree. */
+const newest = [...figures, figure(15, 2, { value: "900000", page: null, row: 5, is_confirmed: true })];
 
 function isSigned(request, body) {
   const h = (name) => request.headers[`x-nuruiq-${name}`];
@@ -149,10 +177,13 @@ createServer(async (request, response) => {
     if (!isSigned(request, body)) return answer(401, {});
     return query.q === "down" ? answer(503, {}) : answer(200, search(query));
   }
+  if (request.url === "/v1/domains" && request.method === "GET") {
+    return isSigned(request, body) ? answer(200, { domains }) : answer(401, {});
+  }
   if (request.url === "/v1/observations/search") {
     const query = JSON.parse(body);
     if (!isSigned(request, body)) return answer(401, {});
-    return query.from_year === 1999 ? answer(503, {}) : answer(200, findFigures(query));
+    return query.from_year === 1999 || query.measures?.includes("test.trees.down") ? answer(503, {}) : answer(200, findFigures(query));
   }
   if (request.url.startsWith(`/jsonapi/node/research_report/${uuid(1)}?`)) {
     return answer(200, {

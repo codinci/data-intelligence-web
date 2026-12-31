@@ -14,6 +14,8 @@ test.describe("every view", () => {
     figures: "/figures",
     "no figures": "/figures?from=1998",
     "figures that do not load": "/figures?from=1999",
+    overview: "/overview",
+    "overview that does not load": "/overview?domain=down",
     "document that does not load": REPORT.replace(/1$/, "3"),
     "not found": "/documents/dataset/7f1c0000-0000-4000-8000-000000000009",
   })) {
@@ -170,6 +172,39 @@ test("figures are filtered, and every page has an address", async ({ page }) => 
   await expect(page.getByText("Page 2 of 3")).toBeVisible();
   await page.goto("/figures?to=2001&page=9");
   await expect(page.getByText("There are fewer pages than that")).toBeVisible();
+});
+
+test("the overview compares countries, and hides no contradiction", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Overview" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Trees and shrubs");
+  const rows = page.getByRole("table").getByRole("row");
+  await expect(rows.nth(1)).toContainText("Kenya");
+  await expect(rows.nth(1)).toContainText("Sources disagree");
+  await expect(rows.nth(1)).toContainText("1,234,568");
+  await expect(rows.nth(1)).toContainText("read by machine");
+  await expect(rows.nth(2)).toContainText("900,000");
+  await expect(rows.nth(3)).toContainText("−3");
+  await expect(rows.nth(2).getByRole("link", { name: "2022, row 5" })).toHaveAttribute(
+    "href",
+    "/documents/dataset/7f1c0000-0000-4000-8000-000000000002/source",
+  );
+  await expect(page.getByText("Shrubs: Number of shrubs")).toBeVisible();
+
+  await page.getByRole("link", { name: "Kenya" }).click();
+  await expect(page).toHaveURL("/figures?measure=test.trees.number&place=KE");
+  await page.goto("/overview");
+  await page.getByRole("link", { name: "Heights" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Heights");
+  await expect(page.getByRole("link", { name: "Without an overview" })).toHaveCount(0);
+
+  // What was not loaded may still exist.
+  await page.goto("/overview?domain=large");
+  await expect(page.getByText("There are 5,001 of these figures")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No figure loaded" })).toBeVisible();
+  await expect(page.getByText("No public figure")).toHaveCount(0);
+  await page.goto("/overview?domain=down");
+  await expect(page.getByRole("link", { name: "Try again" })).toHaveAttribute("href", "/overview?domain=down");
 });
 
 test("figures can be taken into a spreadsheet, which runs nothing", async ({ page, request }) => {

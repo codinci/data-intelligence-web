@@ -1,7 +1,7 @@
 import "server-only";
 
 import { config } from "./config";
-import { type FigureQuery, toFigures } from "./figure-query";
+import { type FigureQuery, MAX_EXPORT, toFigures } from "./figure-query";
 import { type Search, toEngine } from "./query";
 import { signedHeaders } from "./signing";
 
@@ -78,6 +78,19 @@ export interface FiguresResult {
   places: { key: string; name: string | null; count: number }[];
 }
 
+export interface DashboardMeasure {
+  key: string;
+  indicator: string;
+  measure: string;
+  unit: string;
+}
+
+export interface Domain {
+  key: string;
+  name: string;
+  dashboard: DashboardMeasure[];
+}
+
 export function searchDocuments(search: Search): Promise<SearchResult | null> {
   return ask("/v1/search", toEngine(search));
 }
@@ -89,17 +102,27 @@ export function findFigures(
   return ask("/v1/observations/search", toFigures(query, part));
 }
 
+/** For each measure and place the figures of the newest period, also if they disagree. */
+export function findNewest(measures: string[]): Promise<FiguresResult | null> {
+  return ask("/v1/observations/search", { measures, newest: true, limit: MAX_EXPORT });
+}
+
+export async function loadDomains(): Promise<Domain[] | null> {
+  return (await ask<{ domains: Domain[] }>("/v1/domains"))?.domains ?? null;
+}
+
 /** Returns nothing if there is no answer. The page then says so. */
-async function ask<T>(path: string, question: Record<string, unknown>): Promise<T | null> {
-  const body = JSON.stringify(question);
+async function ask<T>(path: string, question?: Record<string, unknown>): Promise<T | null> {
+  const method = question ? "POST" : "GET";
+  const body = question ? JSON.stringify(question) : "";
   try {
     const response = await fetch(new URL(path, config.engineUrl), {
-      method: "POST",
+      method,
       headers: {
         "Content-Type": "application/json",
-        ...signedHeaders(config.secret, config.keyId, "POST", path, body),
+        ...signedHeaders(config.secret, config.keyId, method, path, body),
       },
-      body,
+      ...(question && { body }),
       // A document can be withdrawn at any moment.
       cache: "no-store",
       redirect: "error",
