@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { cell } from "@/lib/csv";
+import { cell, csvName, figuresCsv } from "@/lib/csv";
 import { figuresHref, LAST_FIGURES_PAGE, readFigureQuery, toFigures } from "@/lib/figure-query";
 
 const UUID = "7f1c0000-0000-4000-8000-000000000001";
@@ -37,6 +37,24 @@ describe("the address of a list of figures", () => {
     const many = readFigureQuery({ measure: Array.from({ length: 51 }, (_, i) => `a.b.c${i}`) });
     expect([many.measure.length, many.isCut]).toEqual([50, true]);
   });
+});
+
+it("reads the ID of a document in any case", () => {
+  expect(readFigureQuery({ document: UUID.toUpperCase() }).document).toBe(UUID);
+});
+
+it("exports no value without its source", () => {
+  const other = { id: 2, document_uuid: "b", value: "600", unit: "ha", page: null, row: 4 };
+  const figure = { document_uuid: "a", value: "500", unit: "ha", conflicts: [other, { ...other, document_uuid: "c" }] };
+  const documents = { a: { title: "A", bundle: "dataset" }, b: { title: "B", bundle: "dataset" } };
+  const found = { items: [figure], documents } as unknown as Parameters<typeof figuresCsv>[0];
+  const row = figuresCsv(found, "https://portal.example.org").trim().split("\r\n")[1]!;
+  expect(row).toMatch(/,machine,"600 ha \(https:\/\/portal\.example\.org\/documents\/dataset\/b, row 4\)"$/);
+});
+
+it("says in the name of the file when it does not hold everything", () => {
+  expect(csvName(5000, 5001)).toBe("figures-first-5000-of-5001.csv");
+  expect(csvName(3, 3)).toBe("figures.csv");
 });
 
 it.each([

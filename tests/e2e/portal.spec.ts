@@ -184,6 +184,8 @@ test("figures can be taken into a spreadsheet, which runs nothing", async ({ pag
     "Made-up table,http://portal.example.org/documents/dataset/7f1c0000-0000-4000-8000-000000000002,,,4,'=1+1,person,",
   );
   expect((await request.get("/figures.csv?from=1999")).status()).toBe(503);
+  const many = Array.from({ length: 51 }, (_, i) => `measure=a.b.c${i}`).join("&");
+  expect((await request.get(`/figures.csv?${many}`)).status()).toBe(400);
 });
 
 test("a document leads to its file and its source", async ({ page }) => {

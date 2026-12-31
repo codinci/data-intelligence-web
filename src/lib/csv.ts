@@ -17,13 +17,16 @@ const COLUMNS = [
   "row",
   "quote",
   "checked_by",
-  "other_documents_say",
+  "other_sources_say",
 ];
 
 /** A table for a spreadsheet, in which every figure still names its source. */
 export function figuresCsv({ items, documents }: FiguresResult, portalUrl: string): string {
+  const addressOf = (uuid: string) => {
+    const document = documents[uuid];
+    return document && new URL(`/documents/${document.bundle}/${uuid}`, portalUrl).href;
+  };
   const rows = items.map((one) => {
-    const document = documents[one.document_uuid];
     return [
       one.indicator,
       one.measure,
@@ -34,18 +37,30 @@ export function figuresCsv({ items, documents }: FiguresResult, portalUrl: strin
       one.period,
       one.period_start,
       one.period_end,
-      document?.title,
-      document && new URL(`/documents/${document.bundle}/${one.document_uuid}`, portalUrl).href,
+      documents[one.document_uuid]?.title,
+      addressOf(one.document_uuid),
       one.page,
       one.block,
       one.row,
       one.quote,
       one.is_confirmed ? "person" : "machine",
-      one.conflicts.map((other) => `${other.value} ${other.unit}`).join("; "),
+      one.conflicts
+        .flatMap((other) => {
+          const address = addressOf(other.document_uuid);
+          if (!address) return [];
+          const place = other.page !== null ? `, page ${other.page}` : other.row !== null ? `, row ${other.row}` : "";
+          return `${other.value} ${other.unit} (${address}${place})`;
+        })
+        .join("; "),
     ];
   });
   // The mark at the beginning tells Excel that this is UTF-8.
   return `\ufeff${[COLUMNS, ...rows].map((row) => row.map(cell).join(",")).join("\r\n")}\r\n`;
+}
+
+/** The name of the file. It stays with the table, so it says when figures are missing. */
+export function csvName(count: number, total: number): string {
+  return count < total ? `figures-first-${count}-of-${total}.csv` : "figures.csv";
 }
 
 /**

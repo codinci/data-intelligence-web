@@ -26,7 +26,7 @@ export function readFigureQuery(params: Params): FigureQuery {
     (one) => one.length <= 200 && /^[a-z0-9_]+(\.[a-z0-9_]+){2}$/.test(one),
   );
   const place = valuesOf(params.place).filter((one) => /^[A-Z0-9-]{1,20}$/.test(one));
-  const document = valuesOf(params.document)[0] ?? "";
+  const document = (valuesOf(params.document)[0] ?? "").toLowerCase();
   const [from, to] = [year(params.from), year(params.to)];
   const isReversed = from !== null && to !== null && from > to;
   return {
