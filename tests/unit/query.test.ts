@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import { LAST_PAGE, MAX_QUESTION, readQuestion, readSearch, searchHref, toEngine, without } from "@/lib/query";
 
-it("reads a question, or nothing if it is too short", () => {
-  expect(readQuestion({ q: " How much\nforest? " })).toBe("How much forest?");
-  expect(readQuestion({ q: ["first one", "second"] })).toBe("first one");
-  expect([...readQuestion({ q: "🌳".repeat(400) })]).toHaveLength(MAX_QUESTION);
-  for (const q of [undefined, "", " a ", "ab"]) expect(readQuestion({ q })).toBe("");
+it("reads a question, and tells if it is too short", () => {
+  expect(readQuestion({ q: " How much\nforest? " })).toEqual({ question: "How much forest?", isShort: false });
+  expect(readQuestion({ q: ["first one", "second"] }).question).toBe("first one");
+  expect([...readQuestion({ q: "🌳".repeat(400) }).question]).toHaveLength(MAX_QUESTION);
+  for (const q of [undefined, ""]) expect(readQuestion({ q })).toEqual({ question: "", isShort: false });
+  expect(readQuestion({ q: " a " })).toEqual({ question: "a", isShort: true });
+  expect(readQuestion({ q: "   " })).toEqual({ question: "", isShort: true });
 });
 
 describe("reading an address", () => {

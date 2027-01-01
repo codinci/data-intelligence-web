@@ -13,8 +13,8 @@ import { MAX_QUESTION, MIN_QUESTION, type Params, readQuestion, readSearch, sear
 export const metadata: Metadata = { title: "Ask", robots: { index: false, follow: false } };
 
 export default async function AskPage({ searchParams }: { searchParams: Promise<Params> }) {
-  const question = readQuestion(await searchParams);
-  const answer = question ? await askQuestion(question) : undefined;
+  const { question, isShort } = readQuestion(await searchParams);
+  const answer = question && !isShort ?await askQuestion(question) : undefined;
   return (
     <div className="answer">
       <h1>Ask the reports</h1>
@@ -35,8 +35,15 @@ export default async function AskPage({ searchParams }: { searchParams: Promise<
             maxLength={MAX_QUESTION}
             required
             autoComplete="off"
+            aria-invalid={isShort || undefined}
+            aria-describedby={isShort ? "short" : undefined}
           />
         </Asking>
+        {isShort && (
+          <p id="short" role="alert" className="warning">
+            A question needs at least {MIN_QUESTION} characters.
+          </p>
+        )}
       </form>
       {answer === undefined ? <Hints /> : <Outcome question={question} answer={answer} />}
     </div>
@@ -139,7 +146,8 @@ function Read({ answer }: { answer: Answer }) {
 }
 
 function Place({ source }: { source: AnswerSource }) {
-  const heading = source.headings.at(-1);
+  // All of them, because a number of the answer can be in any.
+  const heading = source.headings.join(" › ");
   return (
     <p className="place">
       {placeText(source)}

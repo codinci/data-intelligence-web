@@ -175,7 +175,7 @@ const source = (last, title, place, more = {}) => {
   return { document_uuid: uuid(last), title, bundle: "research_report", is_restricted: false, is_doubtful: false, ...where, ...more };
 };
 const sources = [
-  source(1, "Made-up report on trees", { page: 9, headings: ["Results"] }),
+  source(1, "Made-up report on trees", { page: 9, headings: ["2022", "Results"] }),
   source(2, "Made-up table", { row_start: 1, row_end: 3 }, { bundle: "dataset", is_doubtful: true }),
 ];
 

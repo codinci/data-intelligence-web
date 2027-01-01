@@ -26,6 +26,7 @@ test.describe("every view", () => {
     "answer that does not hold": "/ask?q=something+invented",
     "model away": "/ask?q=down",
     "model busy": "/ask?q=busy",
+    "question too short": "/ask?q=++a",
     "signed out": "/session?out",
     "signing in failed": "/session?failed",
     "not found": "/documents/dataset/7f1c0000-0000-4000-8000-000000000009",
@@ -125,6 +126,7 @@ test("an answer shows the quote, and where it stands", async ({ page }) => {
   // A document could hold anything, so it stays text.
   await expect(source).toContainText("In all, <b>1,234</b> trees stand here.");
   await expect(source).toContainText("Page 9");
+  await expect(source).toContainText("2022 › Results");
   await expect(page.getByText("written by a model (made-up:1b)")).toBeVisible();
   await source.getByRole("link", { name: "Made-up report on trees" }).click();
   await expect(page).toHaveURL(REPORT);
@@ -142,6 +144,14 @@ test("while the model reads, the page says so", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page.getByRole("status")).toContainText("Reading the reports");
   await expect(button).toBeDisabled();
+});
+
+test("a question that is too short is not swallowed", async ({ page }) => {
+  await page.goto("/ask");
+  await page.getByLabel("Your question").fill("  a");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("at least 3 characters")).toBeVisible();
+  await expect(page.getByLabel("Your question")).toHaveValue("a");
 });
 
 test("without an answer, the page says why and leads to the search", async ({ page }) => {

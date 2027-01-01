@@ -66,10 +66,11 @@ export function readSearch(params: Params): Search {
   };
 }
 
-/** A question to the model, or nothing if it is too short to be one. */
-export function readQuestion(params: Params): string {
-  const question = oneLine(valuesOf(params.q)[0] ?? "", MAX_QUESTION);
-  return [...question].length < MIN_QUESTION ? "" : question;
+/** A question to the model. If somebody wrote one that is too short, they have to learn that. */
+export function readQuestion(params: Params): { question: string; isShort: boolean } {
+  const given = valuesOf(params.q)[0] ?? "";
+  const question = oneLine(given, MAX_QUESTION);
+  return { question, isShort: given !== "" && [...question].length < MIN_QUESTION };
 }
 
 /** As the field in the form has it. By characters, as the engine counts them. */
