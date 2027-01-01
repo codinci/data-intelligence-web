@@ -481,6 +481,10 @@ mark {
   margin-top: 0.6rem;
 }
 
+.answer .quote {
+  margin: 0 0 0.6rem;
+}
+
 .answer .passages a {
   overflow-wrap: anywhere;
 }
