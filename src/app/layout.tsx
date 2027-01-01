@@ -28,6 +28,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <p>What reports say, and where they say it</p>
             <nav aria-label="Main">
               <PageLink href="/">Documents</PageLink>
+              <PageLink href="/ask">Ask</PageLink>
               <PageLink href="/overview">Overview</PageLink>
               <PageLink href="/compare">Compare</PageLink>
               <PageLink href="/figures">Figures</PageLink>

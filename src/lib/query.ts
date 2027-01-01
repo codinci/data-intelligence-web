@@ -2,6 +2,8 @@
 
 export const PAGE_SIZE = 20;
 export const MAX_WORDS = 200;
+export const MIN_QUESTION = 3;
+export const MAX_QUESTION = 300;
 /** The engine answers no further than this. */
 export const LAST_PAGE = Math.floor(9_900 / PAGE_SIZE) + 1;
 export const MAX_VALUES = 50;
@@ -56,13 +58,23 @@ export function readSearch(params: Params): Search {
     }),
   ) as Search["filters"];
   return {
-    // One line, as the field in the form has it. By characters, as the engine counts them.
-    q: [...words.replace(/[\0\r\n]/g, " ")].slice(0, MAX_WORDS).join("").trim(),
+    q: oneLine(words, MAX_WORDS),
     filters,
     sort: valuesOf(params.sort)[0] === "newest" ? "newest" : "relevance",
     page: readPage(params.page, LAST_PAGE),
     isCut,
   };
+}
+
+/** A question to the model, or nothing if it is too short to be one. */
+export function readQuestion(params: Params): string {
+  const question = oneLine(valuesOf(params.q)[0] ?? "", MAX_QUESTION);
+  return [...question].length < MIN_QUESTION ? "" : question;
+}
+
+/** As the field in the form has it. By characters, as the engine counts them. */
+function oneLine(text: string, length: number): string {
+  return [...text.replace(/[\0\r\n]/g, " ")].slice(0, length).join("").trim();
 }
 
 export function toEngine(search: Search): Record<string, unknown> {
