@@ -16,6 +16,8 @@ export function proxy(request: NextRequest) {
   ].join("; ");
   const headers = new Headers(request.headers);
   headers.set("x-nonce", nonce);
+  // A page does not know its own address, but may have to send somebody back to it.
+  headers.set("x-path", request.nextUrl.pathname + request.nextUrl.search);
   // Next.js reads the nonce for its own scripts from here.
   headers.set("Content-Security-Policy", policy);
   const response = NextResponse.next({ request: { headers } });

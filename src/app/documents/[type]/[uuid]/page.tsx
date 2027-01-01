@@ -5,7 +5,9 @@ import { cache, type ReactNode } from "react";
 
 import { Figures } from "@/components/figures";
 import { Notice } from "@/components/notice";
+import { Restricted } from "@/components/restricted";
 import { type CmsDocument, loadDocument } from "@/lib/cms";
+import { config } from "@/lib/config";
 import { findFigures } from "@/lib/engine";
 import { figuresHref, readFigureQuery } from "@/lib/figure-query";
 import { dateText, languageName, licenceName, numberText, sizeText, typeName } from "@/lib/format";
@@ -45,6 +47,7 @@ export default async function DocumentPage({ params }: Props) {
       </p>
       <h1>{found.title}</h1>
       <p className="facts">
+        {found.isRestricted && <Restricted />}{" "}
         {[typeName(type), found.organisation, found.publicationDate && dateText(found.publicationDate)]
           .filter(Boolean)
           .join(" · ")}
@@ -68,7 +71,7 @@ export default async function DocumentPage({ params }: Props) {
   );
 }
 
-/** Those that are certain or checked. The CMS has said before that anyone may see the document. */
+/** Those that are certain or checked. The CMS has said before that this reader may see the document. */
 async function KeyFigures({ uuid }: { uuid: string }) {
   const query = { ...readFigureQuery({}), document: uuid.toLowerCase() };
   const found = await findFigures(query, { offset: 0, limit: SHOWN_FIGURES });
@@ -89,25 +92,33 @@ async function KeyFigures({ uuid }: { uuid: string }) {
   );
 }
 
-function Source({ found: { file, sourceUrl } }: { found: CmsDocument }) {
+function Source({ found: { file, sourceUrl, isRestricted } }: { found: CmsDocument }) {
   if (!file && !sourceUrl) return null;
   return (
-    <p className="source">
-      {file && (
-        <a className="button" href={file.url}>
-          Open the file{" "}
-          <span>
-            {file.name}
-            {file.bytes !== null && `, ${sizeText(file.bytes)}`}
-          </span>
-        </a>
+    <>
+      <p className="source">
+        {file && (
+          <a className="button" href={file.url}>
+            Open the file{" "}
+            <span>
+              {file.name}
+              {file.bytes !== null && `, ${sizeText(file.bytes)}`}
+            </span>
+          </a>
+        )}
+        {sourceUrl && (
+          <a href={sourceUrl} rel="noreferrer">
+            Where it was published
+          </a>
+        )}
+      </p>
+      {/* The browser gets the file there, with a session that can end before this one. */}
+      {file && isRestricted && (
+        <p className="facts">
+          The file is in the CMS. If it does not open, <a href={new URL("/user/login", config.cmsPublicUrl).href}>sign in there</a> again.
+        </p>
       )}
-      {sourceUrl && (
-        <a href={sourceUrl} rel="noreferrer">
-          Where it was published
-        </a>
-      )}
-    </p>
+    </>
   );
 }
 

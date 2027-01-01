@@ -2,6 +2,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { loadDocument, read, webAddress } from "@/lib/cms";
 
+const reader = vi.hoisted(() => ({ current: null as { token: string } | null }));
+vi.mock("@/lib/session", () => ({ currentReader: async () => reader.current }));
+
 const uuid = "7f1c0000-0000-4000-8000-000000000001";
 
 beforeEach(() => {
@@ -10,6 +13,7 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => {
+  reader.current = null;
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
@@ -85,3 +89,22 @@ it.each(["//other.example/a.pdf", "/\\other.example/a.pdf", "https://other.examp
     expect(found.file).toBeNull();
   },
 );
+
+it("asks in the name of the reader, and shows only what is published", async () => {
+  const fetch = vi.fn();
+  vi.stubGlobal("fetch", fetch);
+  const answer = (attributes: object) =>
+    fetch.mockResolvedValueOnce(new Response(JSON.stringify({ data: { type: "t", id: uuid, attributes } })));
+  const authorization = () => fetch.mock.lastCall![1].headers.Authorization;
+  answer({ title: "A", status: true, field_access_level: "public" });
+  expect(await loadDocument("dataset", uuid)).toMatchObject({ isRestricted: false });
+  expect(authorization()).toBeUndefined();
+  reader.current = { token: "t1" };
+  answer({ title: "A", status: true });
+  expect(await loadDocument("dataset", uuid)).toMatchObject({ isRestricted: true });
+  expect(authorization()).toBe("Bearer t1");
+  for (const status of [false, undefined]) {
+    answer({ title: "A", status, field_access_level: "restricted" });
+    expect(await loadDocument("dataset", uuid)).toBe("missing");
+  }
+});

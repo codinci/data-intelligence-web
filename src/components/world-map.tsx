@@ -60,7 +60,7 @@ export function WorldMap({
           )}
           <li>
             <Swatch className="land" />
-            {isCut ? "No figure loaded" : "No public figure"}
+            {isCut ? "No figure loaded" : "No figure to show"}
             {isOtherUnit && ", or one in another unit"}
           </li>
         </ul>

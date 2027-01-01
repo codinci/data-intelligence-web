@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Bars } from "@/components/bars";
 import { Notice } from "@/components/notice";
 import { PageLink } from "@/components/page-link";
+import { RestrictedNote } from "@/components/restricted";
 import { comparisonHref } from "@/lib/compare";
 import { type DashboardMeasure, type FiguresResult, findNewest, loadDomains } from "@/lib/engine";
 import { figuresHref, readFigureQuery } from "@/lib/figure-query";
@@ -36,7 +37,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
     <>
       <h1>{domain.name}</h1>
       <p className="intro">
-        The newest figure for each country in public documents. The years differ, and so may the way of
+        The newest figure for each country. The years differ, and so may the way of
         measuring. Follow a year to its source.
       </p>
       {domains.length > 1 && (
@@ -58,6 +59,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
           loaded. Some countries are missing.
         </p>
       )}
+      <RestrictedNote documents={found.documents} />
       <div className="panels">
         {panels
           .filter((one) => one.rows.length > 0)
@@ -67,7 +69,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
       </div>
       {empty.length > 0 && (
         <section className="empty">
-          <h2>{isCut ? "No figure loaded" : "No public figure for a whole country yet"}</h2>
+          <h2>{isCut ? "No figure loaded" : "No figure to show for a whole country"}</h2>
           <ul>
             {empty.map(({ measure }) => (
               <li key={measure.key}>

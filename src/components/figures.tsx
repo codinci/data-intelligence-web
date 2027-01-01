@@ -1,4 +1,5 @@
 import { PageLink } from "@/components/page-link";
+import { Restricted } from "@/components/restricted";
 import type { Conflict, Figure, FiguresResult } from "@/lib/engine";
 import { placeText, valueText } from "@/lib/format";
 
@@ -69,7 +70,10 @@ function Source({ figure, documents, isOneDocument }: { figure: Figure; document
   return (
     <>
       {!isOneDocument && address && (
-        <PageLink href={address}>{documents[figure.document_uuid]!.title}</PageLink>
+        <>
+          <PageLink href={address}>{documents[figure.document_uuid]!.title}</PageLink>{" "}
+          {documents[figure.document_uuid]!.is_restricted && <Restricted />}
+        </>
       )}
       <p className="place">
         {address && <a href={sourceHref(address, figure.page)}>{whereText(figure) || "The file"}</a>}
@@ -94,7 +98,8 @@ function Other({ other, figure, documents }: { other: Conflict; figure: Figure; 
       {valueText(other.value)} {other.unit}:{" "}
       {!isSame && (
         <>
-          <PageLink href={address}>{documents[other.document_uuid]!.title}</PageLink>,{" "}
+          <PageLink href={address}>{documents[other.document_uuid]!.title}</PageLink>
+          {documents[other.document_uuid]!.is_restricted && " (restricted)"},{" "}
         </>
       )}
       <a href={sourceHref(address, other.page)}>{whereText({ ...other, block: null }).toLowerCase() || "the file"}</a>

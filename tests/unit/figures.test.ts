@@ -46,10 +46,11 @@ it("reads the ID of a document in any case", () => {
 it("exports no value without its source", () => {
   const other = { id: 2, document_uuid: "b", value: "600", unit: "ha", page: null, row: 4 };
   const figure = { document_uuid: "a", value: "500", unit: "ha", conflicts: [other, { ...other, document_uuid: "c" }] };
-  const documents = { a: { title: "A", bundle: "dataset" }, b: { title: "B", bundle: "dataset" } };
+  const documents = { a: { title: "A", bundle: "dataset", is_restricted: false }, b: { title: "B", bundle: "dataset", is_restricted: true } };
   const found = { items: [figure], documents } as unknown as Parameters<typeof figuresCsv>[0];
   const row = figuresCsv(found, "https://portal.example.org").trim().split("\r\n")[1]!;
-  expect(row).toMatch(/,machine,"600 ha \(https:\/\/portal\.example\.org\/documents\/dataset\/b, row 4\)"$/);
+  expect(row).toMatch(/,machine,"600 ha \(https:\/\/portal\.example\.org\/documents\/dataset\/b, row 4, restricted\)"$/);
+  expect(row).toContain("/documents/dataset/a,public,");
 });
 
 it("says in the name of the file when it does not hold everything", () => {

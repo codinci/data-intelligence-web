@@ -1,6 +1,7 @@
 import "server-only";
 
 import { config } from "./config";
+import { currentReader } from "./session";
 
 interface Resource {
   type: string;
@@ -13,6 +14,7 @@ type Reference = { type: string; id: string };
 
 export interface CmsDocument {
   title: string;
+  isRestricted: boolean;
   summary: string | null;
   authors: string[];
   organisation: string | null;
@@ -44,10 +46,10 @@ const isUuid = (value: string) =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 
 /**
- * A document as any visitor may see it.
+ * A document as this reader may see it.
  *
  * The CMS decides, at this moment. "missing" is the answer both for a document that does not
- * exist and for one that is restricted, so that the page does not tell which.
+ * exist and for one that this reader may not see, so that the page does not tell which.
  */
 export async function loadDocument(
   type: string,
@@ -57,11 +59,15 @@ export async function loadDocument(
   if (!isWord(type) || !isUuid(uuid)) {
     return "missing";
   }
+  const reader = await currentReader();
   const url = new URL(`/jsonapi/node/${type}/${uuid}`, config.cmsUrl);
   url.searchParams.set("include", INCLUDED.join(","));
   try {
     const response = await fetch(url, {
-      headers: { Accept: "application/vnd.api+json" },
+      headers: {
+        Accept: "application/vnd.api+json",
+        ...(reader && { Authorization: `Bearer ${reader.token}` }),
+      },
       cache: "no-store",
       redirect: "error",
       signal: AbortSignal.timeout(12_000),
@@ -73,7 +79,9 @@ export async function loadDocument(
     if (!response.ok) {
       throw new Error(`The CMS answered ${response.status}.`);
     }
-    return read((await response.json()) as { data: Resource; included?: Resource[] });
+    const body = (await response.json()) as { data: Resource; included?: Resource[] };
+    // Authors can see their own drafts there. The portal shows what is published.
+    return body.data.attributes?.status === true ? read(body) : "missing";
   } catch (error) {
     console.error("Loading failed:", error instanceof Error ? error.message : "unknown error");
     return "unavailable";
@@ -86,7 +94,7 @@ export function read(body: { data: Resource; included?: Resource[] }): CmsDocume
   const related = (field: string) =>
     [relationships[field]?.data ?? []]
       .flat()
-      // What a visitor may not see is not included.
+      // What this reader may not see is not included.
       .flatMap((one) => included.get(`${one.type} ${one.id}`) ?? []);
   const names = (field: string) =>
     related(field).flatMap((one) => text(one.attributes?.name) ?? text(one.attributes?.title) ?? []);
@@ -94,6 +102,7 @@ export function read(body: { data: Resource; included?: Resource[] }): CmsDocume
   const url = fileAddress(text((file?.uri as { url?: unknown } | undefined)?.url));
   return {
     title: text(attributes.title) ?? "",
+    isRestricted: attributes.field_access_level !== "public",
     summary: text(attributes.field_summary),
     authors: [attributes.field_authors ?? []].flat().flatMap((one) => text(one) ?? []),
     organisation: names("field_organisation")[0] ?? null,

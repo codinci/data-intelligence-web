@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Account } from "@/components/account";
 import { PageLink } from "@/components/page-link";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
@@ -31,6 +32,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               <PageLink href="/compare">Compare</PageLink>
               <PageLink href="/figures">Figures</PageLink>
             </nav>
+            <Account />
           </div>
         </header>
         <main id="main" tabIndex={-1} className="wide">

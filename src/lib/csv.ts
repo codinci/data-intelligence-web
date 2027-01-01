@@ -12,6 +12,7 @@ const COLUMNS = [
   "period_end_exclusive",
   "document",
   "document_address",
+  "access",
   "page",
   "paragraph",
   "row",
@@ -39,6 +40,7 @@ export function figuresCsv({ items, documents }: FiguresResult, portalUrl: strin
       one.period_end,
       documents[one.document_uuid]?.title,
       addressOf(one.document_uuid),
+      documents[one.document_uuid]?.is_restricted === false ? "public" : "restricted",
       one.page,
       one.block,
       one.row,
@@ -49,7 +51,7 @@ export function figuresCsv({ items, documents }: FiguresResult, portalUrl: strin
           const address = addressOf(other.document_uuid);
           if (!address) return [];
           const place = other.page !== null ? `, page ${other.page}` : other.row !== null ? `, row ${other.row}` : "";
-          return `${other.value} ${other.unit} (${address}${place})`;
+          return `${other.value} ${other.unit} (${address}${place}${documents[other.document_uuid]?.is_restricted === false ? "" : ", restricted"})`;
         })
         .join("; "),
     ];

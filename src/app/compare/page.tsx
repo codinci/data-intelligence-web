@@ -4,6 +4,7 @@ import { Bars } from "@/components/bars";
 import { Notice } from "@/components/notice";
 import { OverTime } from "@/components/over-time";
 import { PageLink } from "@/components/page-link";
+import { RestrictedNote } from "@/components/restricted";
 import { WorldMap } from "@/components/world-map";
 import { chartOf, type Comparison, comparisonHref, MAX_COUNTRIES, readComparison } from "@/lib/compare";
 import { findFigures, findNewest, type FiguresResult, loadDomains } from "@/lib/engine";
@@ -31,7 +32,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
     <form action="/compare" method="get" key={comparisonHref(measure ?? "", query.countries)}>
       <h1>Compare</h1>
       <p className="intro">
-        What public documents say about countries, on a map and over time. Each figure links to the
+        What documents say about countries, on a map and over time. Each figure links to the
         place where it stands.
       </p>
       <div className="pick">
@@ -87,7 +88,7 @@ function Answer({
   const others = <PageLink href={figuresHref(readFigureQuery({ measure }))}>list of figures</PageLink>;
   if (rows.length === 0) {
     return (
-      <Notice title={isCut ? "No figure was loaded" : "No public figure for a whole country yet"}>
+      <Notice title={isCut ? "No figure was loaded" : "No figure to show for a whole country"}>
         <p>Those for other places, or without a year, are in the {others}.</p>
       </Notice>
     );
@@ -98,6 +99,7 @@ function Answer({
   return (
     <>
       {isCut && <p className="warning">Not all figures could be loaded. Some countries are missing.</p>}
+      <RestrictedNote documents={{ ...newest.documents, ...history?.documents }} />
       {history && (
         <section aria-labelledby="time">
           <h2 id="time">Over time</h2>
