@@ -169,6 +169,33 @@ const domains = [
 /** For the overview, Kenya has two values that disagree. */
 const newest = [...figures, figure(15, 2, { value: "900000", page: null, row: 5, is_confirmed: true })];
 
+const source = (last, title, place, more = {}) => {
+  const where = passage(place);
+  delete where.text;
+  return { document_uuid: uuid(last), title, bundle: "research_report", is_restricted: false, is_doubtful: false, ...where, ...more };
+};
+const sources = [
+  source(1, "Made-up report on trees", { page: 9, headings: ["2022", "Results"] }),
+  source(2, "Made-up table", { row_start: 1, row_end: 3 }, { bundle: "dataset", is_doubtful: true }),
+];
+
+/** What comes back depends on a word of the question. */
+function answerTo({ question, reader }) {
+  if (question.includes("down")) return [503, { type: "urn:nuruiq:problem:answers_unavailable" }];
+  if (question.includes("busy")) return [503, { type: "urn:nuruiq:problem:model_busy" }];
+  const empty = { statements: [], sources, model: "made-up:1b" };
+  if (question.includes("unknown")) return [200, { ...empty, status: "insufficient" }];
+  if (question.includes("nothing")) return [200, { ...empty, status: "insufficient", sources: [] }];
+  if (question.includes("invented")) return [200, { ...empty, status: "unverified" }];
+  const mine = passes.has(reader) ? [source(4, "Ada’s restricted report", { page: 2 }, { is_restricted: true })] : [];
+  const statements = [
+    { quote: "In all, <b>1,234</b> trees stand here.", source: 0 },
+    { quote: "old | 2\nyoung | 1,232", source: 1 },
+    ...mine.map(() => ({ quote: "One of them belongs to Ada.", source: 2 })),
+  ];
+  return [200, { status: "answered", statements, sources: [...sources, ...mine], model: "made-up:1b" }];
+}
+
 function isSigned(request, body) {
   const h = (name) => request.headers[`x-nuruiq-${name}`];
   const hash = createHash("sha256").update(body).digest("hex");
@@ -243,6 +270,12 @@ createServer(async (request, response) => {
     const query = JSON.parse(body);
     if (!isSigned(request, body)) return answer(401, {});
     return query.q === "down" ? answer(503, {}) : answer(200, search(query));
+  }
+  if (request.url === "/v1/answers") {
+    if (!isSigned(request, body)) return answer(401, {});
+    const [code, content] = answerTo(JSON.parse(body));
+    // Long enough to see that the page says so.
+    return setTimeout(() => answer(code, content), 400);
   }
   if (request.url === "/v1/domains" && request.method === "GET") {
     return isSigned(request, body) ? answer(200, { domains }) : answer(401, {});

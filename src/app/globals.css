@@ -456,6 +456,34 @@ mark {
   font-size: 1.2rem;
 }
 
+/* Answers */
+
+.answer {
+  max-width: 48rem;
+}
+
+.answer > section + section {
+  margin-top: 2.5rem;
+}
+
+.answer h2 {
+  font-size: 1.15rem;
+}
+
+.answer .passages {
+  margin-top: 0.6rem;
+}
+
+.answer .quote {
+  margin: 0 0 0.75rem;
+  font-size: 1.2rem;
+  line-height: 1.5;
+}
+
+.answer .passages a {
+  overflow-wrap: anywhere;
+}
+
 /* Figures */
 
 .intro {

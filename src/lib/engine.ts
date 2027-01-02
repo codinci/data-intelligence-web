@@ -93,6 +93,30 @@ export interface Domain {
   dashboard: DashboardMeasure[];
 }
 
+export interface AnswerSource {
+  document_uuid: string;
+  title: string;
+  bundle: string;
+  is_restricted: boolean;
+  is_doubtful: boolean;
+  page: number | null;
+  row_start: number | null;
+  row_end: number | null;
+  block_start: number | null;
+  block_end: number | null;
+  headings: string[];
+}
+
+export interface Answer {
+  /** "unverified": the model wrote something that the engine did not find in the passages. */
+  status: "answered" | "insufficient" | "unverified";
+  /** In the words of the document. What the model wrote itself, the engine keeps back. */
+  statements: { quote: string; source: number }[];
+  /** The passages that the model read. */
+  sources: AnswerSource[];
+  model: string;
+}
+
 export function searchDocuments(search: Search): Promise<SearchResult | null> {
   return ask("/v1/search", toEngine(search));
 }
@@ -113,8 +137,23 @@ export async function loadDomains(): Promise<Domain[] | null> {
   return (await ask<{ domains: Domain[] }>("/v1/domains"))?.domains ?? null;
 }
 
+/** A model reads the passages, which takes much longer than a search. */
+export async function askQuestion(question: string): Promise<Answer | "busy" | null> {
+  return ask<Answer, "busy">("/v1/answers", { question }, { seconds: 110, known: { model_busy: "busy" } });
+}
+
+interface Patience<Known> {
+  seconds: number;
+  /** Errors that a page explains, by the code of the engine. */
+  known: Record<string, Known>;
+}
+
 /** Returns nothing if there is no answer. The page then says so. */
-async function ask<T>(path: string, question?: Record<string, unknown>): Promise<T | null> {
+async function ask<T, Known = never>(
+  path: string,
+  question?: Record<string, unknown>,
+  { seconds, known }: Patience<Known> = { seconds: 12, known: {} },
+): Promise<T | Known | null> {
   const method = question ? "POST" : "GET";
   // Only here, so no question can forget it. Outside of the block below, which would catch a redirect.
   const reader = question && (await currentReader())?.pass;
@@ -130,9 +169,12 @@ async function ask<T>(path: string, question?: Record<string, unknown>): Promise
       // A document can be withdrawn at any moment.
       cache: "no-store",
       redirect: "error",
-      signal: AbortSignal.timeout(12_000),
+      signal: AbortSignal.timeout(seconds * 1000),
     });
     if (!response.ok) {
+      const { type } = (await response.json().catch(() => ({}))) as { type?: unknown };
+      const reason = known[String(type).replace("urn:nuruiq:problem:", "")];
+      if (reason) return reason;
       throw new Error(`The engine answered ${response.status}.`);
     }
     return (await response.json()) as T;

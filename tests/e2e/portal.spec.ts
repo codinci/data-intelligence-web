@@ -20,6 +20,13 @@ test.describe("every view", () => {
     "comparison without figures": "/compare?measure=test.trees.none",
     "comparison that does not load": "/compare?measure=test.trees.down",
     "document that does not load": REPORT.replace(/1$/, "3"),
+    question: "/ask",
+    answer: "/ask?q=How+many+trees",
+    "no answer in the reports": "/ask?q=something+unknown",
+    "answer that does not hold": "/ask?q=something+invented",
+    "model away": "/ask?q=down",
+    "model busy": "/ask?q=busy",
+    "question too short": "/ask?q=++a",
     "signed out": "/session?out",
     "signing in failed": "/session?failed",
     "not found": "/documents/dataset/7f1c0000-0000-4000-8000-000000000009",
@@ -89,6 +96,10 @@ test.describe("without scripts", () => {
     await page.getByRole("link", { name: "Made-up table" }).waitFor();
     await page.goto(REPORT);
     await expect(page.getByRole("link", { name: /Open the file/ })).toBeVisible();
+    await page.goto("/ask");
+    await page.getByLabel("Your question").fill("How many trees?");
+    await page.getByRole("button", { name: "Ask" }).click();
+    await expect(page.getByText("In all, <b>1,234</b> trees stand here.")).toBeVisible();
   });
 });
 
@@ -101,6 +112,60 @@ test("a passage says where it stands, and stays text", async ({ page }) => {
   await expect(passages.nth(1)).toContainText("Rows 1–3");
   await expect(passages.nth(1)).toContainText("<script>document.title='broken'</script> | tree | <b>1</b>");
   await expect(page).toHaveTitle("“tree” – NuruIQ");
+});
+
+test("an answer shows the quote, and where it stands", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Ask", exact: true }).click();
+  await page.getByLabel("Your question").fill("How many trees are there?");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/ask?q=How+many+trees+are+there%3F");
+  await expect(page.getByLabel("Your question")).toHaveValue("How many trees are there?");
+  await expect(page.getByText("In all, <b>1,234</b> trees stand here.")).toBeVisible();
+  const source = page.getByRole("list", { name: "Source" }).first();
+  // A document could hold anything, so it stays text.
+  await expect(source).toContainText("In all, <b>1,234</b> trees stand here.");
+  await expect(source).toContainText("Page 9");
+  await expect(source).toContainText("2022 › Results");
+  await expect(page.getByText("A model (made-up:1b) chose this")).toBeVisible();
+  await expect(source.getByRole("link", { name: "Page 9" })).toHaveAttribute("href", `${REPORT}/source?page=9`);
+  await source.getByRole("link", { name: "Made-up report on trees" }).click();
+  await expect(page).toHaveURL(REPORT);
+});
+
+test("while the model reads, the page says so", async ({ page }) => {
+  await page.goto("/ask");
+  // With 204, a browser stays where it is, as it does until an answer comes.
+  await page.route("**/ask?q=*", (route) => route.fulfill({ status: 204 }));
+  const button = page.getByRole("button", { name: "Ask" });
+  await button.click();
+  // Without a question, nothing is sent.
+  await expect(button).toBeEnabled();
+  await page.getByLabel("Your question").fill("How many trees are there?");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("status")).toContainText("Reading the reports");
+  await expect(button).toBeDisabled();
+});
+
+test("a question that is too short is not swallowed", async ({ page }) => {
+  await page.goto("/ask");
+  await page.getByLabel("Your question").fill("  a");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("at least 3 characters")).toBeVisible();
+  await expect(page.getByLabel("Your question")).toHaveValue("a");
+});
+
+test("without an answer, the page says why and leads to the search", async ({ page }) => {
+  await page.goto("/ask?q=something+unknown");
+  await expect(page.getByRole("heading", { name: "The reports do not seem to say" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What the model read" })).toBeVisible();
+  await page.goto("/ask?q=something+invented");
+  await expect(page.getByText("so it is not shown")).toBeVisible();
+  await page.goto("/ask?q=busy");
+  await expect(page.getByText("one question at a time")).toBeVisible();
+  await page.goto("/ask?q=down");
+  await page.getByRole("link", { name: "Search for these words" }).click();
+  await expect(page).toHaveURL("/?q=down");
 });
 
 test("what is uncertain is said", async ({ page }) => {
@@ -339,6 +404,8 @@ test.describe("signed in", () => {
       await page.goto(address);
       await expect(page.getByText("This page also uses a restricted document")).toBeVisible();
     }
+    await page.goto("/ask?q=How+many+trees");
+    await expect(page.getByRole("list", { name: "Source" }).last()).toContainText("Restricted");
     const table = await (await page.request.get("/figures.csv?place=TZ")).text();
     expect(table).toContain(`${MINE},restricted,`);
     // Published ones only, also of one's own.
@@ -347,7 +414,7 @@ test.describe("signed in", () => {
 
   test("every view stays accessible", async ({ page }) => {
     await signIn(page, "ada");
-    for (const address of ["/", MINE, "/figures", "/session"]) {
+    for (const address of ["/", MINE, "/figures", "/ask?q=How+many+trees", "/session"]) {
       await page.goto(address);
       for (const width of [1280, 320]) {
         await page.setViewportSize({ width, height: 800 });
