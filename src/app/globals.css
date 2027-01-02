@@ -470,19 +470,14 @@ mark {
   font-size: 1.15rem;
 }
 
-.statement {
-  margin-top: 1rem;
-  font-size: 1.25rem;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-}
-
 .answer .passages {
   margin-top: 0.6rem;
 }
 
 .answer .quote {
-  margin: 0 0 0.6rem;
+  margin: 0 0 0.75rem;
+  font-size: 1.2rem;
+  line-height: 1.5;
 }
 
 .answer .passages a {

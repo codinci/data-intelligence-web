@@ -189,9 +189,9 @@ function answerTo({ question, reader }) {
   if (question.includes("invented")) return [200, { ...empty, status: "unverified" }];
   const mine = passes.has(reader) ? [source(4, "Ada’s restricted report", { page: 2 }, { is_restricted: true })] : [];
   const statements = [
-    { text: "There are 1,234 made-up trees.", quote: "In all, <b>1,234</b> trees stand here.", source: 0 },
-    { text: "Two of them are old.", quote: "old | 2\nyoung | 1,232", source: 1 },
-    ...mine.map(() => ({ text: "One is Ada’s.", quote: "One of them belongs to Ada.", source: 2 })),
+    { quote: "In all, <b>1,234</b> trees stand here.", source: 0 },
+    { quote: "old | 2\nyoung | 1,232", source: 1 },
+    ...mine.map(() => ({ quote: "One of them belongs to Ada.", source: 2 })),
   ];
   return [200, { status: "answered", statements, sources: [...sources, ...mine], model: "made-up:1b" }];
 }

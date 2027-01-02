@@ -19,8 +19,8 @@ export default async function AskPage({ searchParams }: { searchParams: Promise<
     <div className="answer">
       <h1>Ask the reports</h1>
       <p className="intro">
-        A language model on this server looks for the answer in the passages that fit your question best. Each
-        answer comes with the sentence it is from.
+        A language model on this server looks for the sentence that answers your question, in the passages that fit
+        it best. You get the words of the report, and not those of the model.
       </p>
       <Scope />
       <form action="/ask" method="get" className="ask" key={question}>
@@ -86,7 +86,7 @@ function Outcome({ question, answer }: { question: string; answer: Answer | "bus
           <p>
             {answer.status === "insufficient"
               ? "The model found no answer in the passages that fit your question best. Another part of a report may still have one."
-              : "What the model wrote is not in the passages that it read, so it is not shown."}
+              : "What the model chose does not fit the passages that it read, so it is not shown."}
           </p>
           <p>{search}</p>
         </Notice>
@@ -97,13 +97,12 @@ function Outcome({ question, answer }: { question: string; answer: Answer | "bus
   return (
     <>
       <section aria-labelledby="answer">
-        <h2 id="answer">Answer</h2>
+        <h2 id="answer">What the reports say</h2>
         {answer.statements.map((statement, index) => {
           const source = answer.sources[statement.source];
           return (
             source && (
               <div key={index}>
-                <p className="statement">{statement.text}</p>
                 <ul className="passages" aria-label="Source">
                   <li>
                     <Place source={source} />
@@ -120,8 +119,7 @@ function Outcome({ question, answer }: { question: string; answer: Answer | "bus
           );
         })}
         <p className="warning">
-          The sentence was written by a model ({answer.model}) and can be wrong. The quote is from the document: check
-          that it answers your question.
+          A model ({answer.model}) chose this, and can be wrong. Check that it answers your question.
         </p>
       </section>
       <Read answer={answer} />

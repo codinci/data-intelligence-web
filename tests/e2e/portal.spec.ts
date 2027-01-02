@@ -99,7 +99,7 @@ test.describe("without scripts", () => {
     await page.goto("/ask");
     await page.getByLabel("Your question").fill("How many trees?");
     await page.getByRole("button", { name: "Ask" }).click();
-    await expect(page.getByText("There are 1,234 made-up trees.")).toBeVisible();
+    await expect(page.getByText("In all, <b>1,234</b> trees stand here.")).toBeVisible();
   });
 });
 
@@ -121,13 +121,13 @@ test("an answer shows the quote, and where it stands", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL("/ask?q=How+many+trees+are+there%3F");
   await expect(page.getByLabel("Your question")).toHaveValue("How many trees are there?");
-  await expect(page.getByText("There are 1,234 made-up trees.")).toBeVisible();
+  await expect(page.getByText("In all, <b>1,234</b> trees stand here.")).toBeVisible();
   const source = page.getByRole("list", { name: "Source" }).first();
   // A document could hold anything, so it stays text.
   await expect(source).toContainText("In all, <b>1,234</b> trees stand here.");
   await expect(source).toContainText("Page 9");
   await expect(source).toContainText("2022 › Results");
-  await expect(page.getByText("written by a model (made-up:1b)")).toBeVisible();
+  await expect(page.getByText("A model (made-up:1b) chose this")).toBeVisible();
   await source.getByRole("link", { name: "Made-up report on trees" }).click();
   await expect(page).toHaveURL(REPORT);
 });

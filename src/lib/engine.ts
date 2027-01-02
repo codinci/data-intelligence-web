@@ -110,8 +110,8 @@ export interface AnswerSource {
 export interface Answer {
   /** "unverified": the model wrote something that the engine did not find in the passages. */
   status: "answered" | "insufficient" | "unverified";
-  /** "quote" is what the document says, and "text" what the model makes of it. */
-  statements: { text: string; quote: string; source: number }[];
+  /** In the words of the document. What the model wrote itself, the engine keeps back. */
+  statements: { quote: string; source: number }[];
   /** The passages that the model read. */
   sources: AnswerSource[];
   model: string;
