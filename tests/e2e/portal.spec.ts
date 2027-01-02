@@ -128,6 +128,7 @@ test("an answer shows the quote, and where it stands", async ({ page }) => {
   await expect(source).toContainText("Page 9");
   await expect(source).toContainText("2022 › Results");
   await expect(page.getByText("A model (made-up:1b) chose this")).toBeVisible();
+  await expect(source.getByRole("link", { name: "Page 9" })).toHaveAttribute("href", `${REPORT}/source?page=9`);
   await source.getByRole("link", { name: "Made-up report on trees" }).click();
   await expect(page).toHaveURL(REPORT);
 });

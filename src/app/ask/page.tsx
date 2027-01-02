@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { Scope } from "@/components/account";
 import { Asking } from "@/components/asking";
+import { sourceHref } from "@/components/figures";
 import { Notice } from "@/components/notice";
 import { PageLink } from "@/components/page-link";
 import { Restricted } from "@/components/restricted";
@@ -143,12 +144,16 @@ function Read({ answer }: { answer: Answer }) {
   );
 }
 
+function addressOf(source: AnswerSource): string {
+  return `/documents/${source.bundle}/${source.document_uuid}`;
+}
+
 function Place({ source }: { source: AnswerSource }) {
   // All of them, because a number of the answer can be in any.
   const heading = source.headings.join(" › ");
   return (
     <p className="place">
-      {placeText(source)}
+      <a href={sourceHref(addressOf(source), source.page)}>{placeText(source) || "The file"}</a>
       {heading && <span>{heading}</span>}
     </p>
   );
@@ -158,7 +163,7 @@ function Document({ source }: { source: AnswerSource }) {
   return (
     <div>
       <p>
-        <PageLink href={`/documents/${source.bundle}/${source.document_uuid}`}>{source.title}</PageLink>{" "}
+        <PageLink href={addressOf(source)}>{source.title}</PageLink>{" "}
         {source.is_restricted && <Restricted />}
       </p>
       {source.is_doubtful && <p className="warning">Read by machine with some doubt, and not checked yet.</p>}
